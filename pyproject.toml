@@ -26,6 +26,10 @@ calibrate = [
 gbt = [
     "lightgbm>=4.7.0",
 ]
+serve = [
+    "fastapi>=0.162.5",
+    "uvicorn>=0.54.0",
+]
 
 [dependency-groups]
 dev = [
