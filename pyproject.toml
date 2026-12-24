@@ -55,7 +55,7 @@ target-version = "py310"
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "router-py"]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
 strict = ["src/paygym/core"]
