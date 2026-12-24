@@ -1,0 +1,55 @@
+name: p4-ablate
+
+# Manual run: simulator ablations with the committed tuned configurations, then report.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.m.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - id: m
+        run: echo "jobs=$(uv run --locked python experiments/p4_ablate.py matrix)" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - env:
+          JOB: ${{ matrix.job }}
+        run: uv run --locked --extra gbt python experiments/p4_ablate.py run "${JOB%%:*}" "${JOB##*:}" docs/results/tuning_best.json out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ablate-${{ strategy.job-index }}
+          path: out/*.json
+
+  report:
+    needs: run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: ablated
+      - run: uv run --locked python experiments/p4_ablate.py report ablated && cat docs/results/ablations.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ablations
+          path: |
+            docs/results/ablations.md
+            ablated
