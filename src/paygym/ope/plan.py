@@ -80,6 +80,31 @@ def _q_all(d: Logged, gap: float) -> F:
     return np.where(tried[d.cell], q, np.clip(chosen - gap, 0.0, 1.0))
 
 
+def _q_time(d: Logged, gap: float, bin_s: float = 300.0, prior: float = 20.0) -> F:
+    """q from reward ~ level(cell, time bin) + offset(cell, gateway), fitted by backfitting.
+    Gateway contrasts then compare gateways at the same times. Plain cell means do not: a
+    greedy log tries the alternatives only early, so a shock after that (an issuer outage)
+    lands on the chosen gateway alone and flips the sign of the exploration cost (D-27h).
+    Untried pairs get the chosen gateway's value minus `gap`, as in `_q_all`."""
+    cells, g = int(d.cell.max()) + 1, d.eligible.shape[1]
+    b = ((d.ts - d.ts.min()) // bin_s).astype(np.int64)
+    cb = d.cell * (int(b.max()) + 1) + b
+    n_cb = np.bincount(cb)
+    n_cg = np.zeros((cells, g))
+    np.add.at(n_cg, (d.cell, d.action), 1.0)
+    off, lvl = np.zeros((cells, g)), np.zeros(len(n_cb))
+    for _ in range(30):
+        lvl = np.bincount(cb, d.reward - off[d.cell, d.action]) / np.maximum(n_cb, 1)
+        s = np.zeros((cells, g))
+        np.add.at(s, (d.cell, d.action), d.reward - lvl[cb])
+        cell_mean = s.sum(axis=1, keepdims=True) / np.maximum(n_cg.sum(axis=1, keepdims=True), 1)
+        off = (s + prior * cell_mean) / (n_cg + prior)
+        off -= off.mean(axis=1, keepdims=True)
+    q = np.clip(off[d.cell] + lvl[cb][:, None], 0.0, 1.0)
+    chosen = q[np.arange(len(d)), d.action][:, None]
+    return np.where(n_cg[d.cell] > 0, q, np.clip(chosen - gap, 0.0, 1.0))
+
+
 def plan(
     d: Logged,
     target: dict[str, Any],
@@ -89,10 +114,12 @@ def plan(
 ) -> list[dict[str, float]]:
     """For each exploration rate eps (log (1 - eps) greedy + eps uniform over eligible), the
     rows and days needed for a 95% DR interval of full width `ci_width`, and the success
-    rate the exploration costs. Assumes the reward model is right, and that gateways the log
-    never tried are `gap` worse than the chosen one (predicted, not exact).
+    rate the exploration costs (from `_q_time`; instantaneous, so it ignores that exploring
+    also helps the router notice changes). Assumes the reward model is right, and that
+    gateways the log never tried are `gap` worse than the chosen one (predicted, not exact).
     """
     q = _q_all(d, gap)
+    q_t = _q_time(d, gap)
     e = d.eligible.astype(np.float64)
     k = e.sum(axis=1, keepdims=True)
     greedy = np.zeros_like(q)
@@ -108,7 +135,7 @@ def plan(
             var_ips = np.where(pe > 0, pe**2 / pb * q * (1 - q), 0.0).sum(axis=1)
         sigma2 = float(var_ips.mean() + v_row.var())
         n = (2 * Z) ** 2 * sigma2 / ci_width**2
-        cost = eps * float(((greedy - e / k) * q).sum(axis=1).mean())
+        cost = eps * float(((greedy - e / k) * q_t).sum(axis=1).mean())
         out.append({
             "eps": eps, "rows_needed": n, "days_needed": n / rows_per_day,
             "sr_cost_pp": cost * 100, "predicted_sd_per_row": sigma2**0.5,

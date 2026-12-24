@@ -116,3 +116,23 @@ def test_unsupported_mass_counts_target_mass_on_zero_probability_gateways():
     assert unsupported_mass(replace(d, pvec=None), {"type": "static", "order": [1, 0]}) is None
     det = replace(d, pvec=None, pscore=np.ones(n))  # deterministic: only gateway 0 possible
     assert unsupported_mass(det, {"type": "static", "order": [1, 0]}) == 1.0
+
+
+def test_plan_cost_compares_gateways_at_the_same_time():
+    from paygym.ope.data import Logged
+    from paygym.ope.plan import plan
+
+    # Gateway 0 is 10 pp better throughout. Both are tried early; then an issuer outage cuts
+    # both by 50 pp while the greedy router stays on gateway 0. Plain cell means make
+    # gateway 1 look better (it was only seen before the outage) and the cost negative.
+    rng = np.random.default_rng(0)
+    n = 200_000
+    ts = np.linspace(0, 3600, n)
+    a = np.where(ts < 600, rng.integers(0, 2, n), 0)
+    mu = np.array([0.9, 0.8])[a] - 0.5 * (ts >= 1800)
+    r = (rng.random(n) < mu).astype(float)
+    z = np.zeros(n, np.int64)
+    d = Logged(z, z, a, r, np.ones(n), np.ones((n, 2), bool), ts, ["a", "b"])
+    cost = plan(d, {"type": "uniform"}, 0.01, (0.1,))[0]["sr_cost_pp"]
+    sign = np.where(a == 0, 1, -1).mean()  # early rows that chose gateway 1 gain by exploring
+    assert cost == pytest.approx(0.1 * 0.05 * 100 * sign, abs=0.03)  # eps x (q_a - mean q), pp
