@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
     data.add_parser("fetch", help="download public status feeds").set_defaults(fn=_fetch)
     data.add_parser("verify", help="check NPCI files against the manifest").set_defaults(fn=_verify)
     cal = sub.add_parser("calibrate", help="fit issuer and outage parameters")
-    cal.add_argument("--out", default="calibration")
+    cal.add_argument("--out", default="src/paygym/calibration/snapshots")
     cal.add_argument("--date", default=datetime.date.today().isoformat())
     cal.set_defaults(fn=_calibrate)
     args = ap.parse_args(argv)

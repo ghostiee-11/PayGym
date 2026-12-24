@@ -149,7 +149,7 @@ This log records every decision, why it was made, and the main alternative rejec
 | `data/SOURCES.md` | Each source's URL, licence, terms of service and retrieval date (D-13e) |
 | `data/processed/` | Small tidy Parquet files (npci_decline_monthly, gateway_incidents), committed with attribution |
 | `data/raw/` | Git-ignored raw downloads, rebuilt with `paygym data fetch` |
-| `calibration/params-<date>.yaml` | Frozen fitted parameters with a source URL per parameter; scenarios pin one |
+| `src/paygym/calibration/snapshots/{params,outages}-<date>.yaml` | Frozen fitted parameters with their sources; scenarios pin one by date (`calibrated_on`) |
 | `docs/calibration.md` | Simulated vs real plots and held-out validation results |
 | `src/paygym/scenarios/` | Registry + versioned YAML scenarios (D-12, D-13) |
 | `src/paygym/policies/` | baselines, bandits, contextual, hybrid, `remote.py` (HTTP client for the Rust router or Juspay) |
