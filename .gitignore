@@ -24,4 +24,4 @@ data/processed/npci*
 .DS_Store
 
 # Paper build output
-paper/*.pdf
+paper/
