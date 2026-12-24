@@ -101,3 +101,18 @@ def test_bocpd_gated_ts_returns_to_a_gateway_after_it_recovers():
     assert any(330 <= t <= 340 for t, _ in hybrid.alarms)  # recovery
     # the same long memory without the detector still avoids G0
     assert g0_share(DiscountedTS(gamma=0.999, uniform_mix=0.02), 360, 390) < 0.1
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_pooled_ts_learns_a_new_gateway_faster_than_flat_ts(seed):
+    from paygym import scenarios
+    from paygym.env.engine import run
+    from paygym.policies.bandits import DiscountedTS, PooledTS
+
+    def regret(pol):  # G5 joins at 600 s; first 10k first attempts after that
+        r = run(scenarios.make("cold_start-v1", horizon_s=660.0), pol, seed)
+        log = r.log
+        i = np.flatnonzero((log["attempt_no"] == 1) & (log["ts"] >= 600))[:10_000]
+        return (r.gt["gt_p_best"][i] - r.gt["gt_p_success"][i]).mean()
+
+    assert regret(PooledTS()) < 0.85 * regret(DiscountedTS())

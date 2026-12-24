@@ -222,13 +222,16 @@ class DiscountedTS(CellBandit):
             out[:, small] = self.rng.beta(a[small], b[small], size=(self.draws, int(small.sum())))
         return out
 
+    def _ab(self, cells: NDArray[np.int64]) -> tuple[F, F]:
+        """Beta posterior parameters per (cell, gateway): a Beta(1, 1) prior."""
+        return 1.0 + self.s[cells], 1.0 + self.n[cells] - self.s[cells]
+
     def choose(self, cell, ctx):
         key = np.concatenate([cell[:, None], ctx.eligible], axis=1)
         groups, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
         inv = inv.reshape(-1)
         k = len(groups)
-        a = 1.0 + self.s[cell[first]]
-        b = 1.0 + self.n[cell[first]] - self.s[cell[first]]
+        a, b = self._ab(cell[first])
         win = np.where(groups[:, 1:].astype(bool), self._draw(a, b), -np.inf).argmax(axis=2)
         counts = np.bincount((win + self.g * np.arange(k)).ravel(), minlength=k * self.g)
         prop = counts.reshape(k, self.g)[inv] / self.draws
@@ -240,6 +243,35 @@ class DiscountedTS(CellBandit):
             action = np.where(self.rng.random(len(ctx)) < self.uniform_mix, uni, action)
             prop = (1 - self.uniform_mix) * prop + self.uniform_mix * el / el.sum(1, keepdims=True)
         return Decision(action, prop)
+
+
+def _logit(p: F) -> F:
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p))
+
+
+class PooledTS(DiscountedTS):
+    """Discounted TS whose prior for each (cell, gateway) is centred on the gateway's pooled
+    rate plus the cell's effect, in logit space, worth `prior` pseudo-attempts. Gateway and
+    cell rates shrink toward the overall rate by `prior` too, so a gateway with no data
+    starts as an average one. A new gateway or a sparse cell learns from the others."""
+
+    name = "pooled_ts"
+
+    def __init__(self, gamma: float = 0.99, draws: int = 128, prior: float = 20.0) -> None:
+        super().__init__(gamma, draws)
+        self.prior = prior
+
+    def _ab(self, cells):
+        m = self.prior
+        tot_s, tot_n = self.s.sum(), self.n.sum()
+        p_all = (tot_s + 1.0) / (tot_n + 2.0)
+        p_g = (self.s.sum(axis=0) + m * p_all) / (self.n.sum(axis=0) + m)
+        p_c = (self.s[cells].sum(axis=1) + m * p_all) / (self.n[cells].sum(axis=1) + m)
+        z = _logit(p_g)[None, :] + _logit(p_c)[:, None] - _logit(np.asarray(p_all))
+        mu = 1.0 / (1.0 + np.exp(-z))
+        s, n = self.s[cells], self.n[cells]
+        return m * mu + s, m * (1 - mu) + n - s
 
 
 class BOCPDGatedTS(DiscountedTS):
