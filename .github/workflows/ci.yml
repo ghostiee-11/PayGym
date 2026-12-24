@@ -35,6 +35,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
+      - run: cargo build --release --locked  # the router binary test_remote.py drives
       - run: uv run --locked ${{ matrix.os == 'ubuntu-latest' && '--all-extras' || '' }} pytest  # LightGBM needs libomp on macOS
 
   rust:
