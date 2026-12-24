@@ -9,11 +9,11 @@ Share of traffic where the greedy log identifies the targets: 99%.
 | eps | cost (pp) | predicted cost (pp) | target mass without support | DM RMSE | DR RMSE | DR coverage | DR width | predicted DR width | SNIPS RMSE |
 |---|---|---|---|---|---|---|---|---|---|
 | 0.0 | 0.000 | - | 75.3% | 0.87 | 0.90 | 3% | 0.15 | - | 0.63 |
-| 0.01 | -0.074 | 0.022 | 0.0% | 0.75 | 1.53 | 93% | 6.16 | 6.82 | 1.56 |
-| 0.02 | -0.050 | 0.045 | 0.0% | 0.75 | 0.94 | 97% | 4.21 | 4.82 | 0.94 |
-| 0.05 | -0.026 | 0.112 | 0.0% | 0.68 | 0.83 | 90% | 2.78 | 3.05 | 0.83 |
-| 0.1 | -0.014 | 0.223 | 0.0% | 0.67 | 0.38 | 97% | 1.91 | 2.16 | 0.39 |
-| 0.2 | 0.090 | 0.446 | 0.0% | 0.54 | 0.46 | 83% | 1.36 | 1.53 | 0.45 |
+| 0.01 | -0.074 | 0.020 | 0.0% | 0.75 | 1.53 | 93% | 6.16 | 6.82 | 1.56 |
+| 0.02 | -0.050 | 0.040 | 0.0% | 0.75 | 0.94 | 97% | 4.21 | 4.82 | 0.94 |
+| 0.05 | -0.026 | 0.101 | 0.0% | 0.68 | 0.83 | 90% | 2.78 | 3.05 | 0.83 |
+| 0.1 | -0.014 | 0.201 | 0.0% | 0.67 | 0.38 | 97% | 1.91 | 2.16 | 0.39 |
+| 0.2 | 0.090 | 0.402 | 0.0% | 0.54 | 0.46 | 83% | 1.36 | 1.53 | 0.45 |
 
 ## flapping-v1
 
@@ -22,11 +22,11 @@ Share of traffic where the greedy log identifies the targets: 99%.
 | eps | cost (pp) | predicted cost (pp) | target mass without support | DM RMSE | DR RMSE | DR coverage | DR width | predicted DR width | SNIPS RMSE |
 |---|---|---|---|---|---|---|---|---|---|
 | 0.0 | 0.000 | - | 81.2% | 6.64 | 6.62 | 3% | 0.13 | - | 6.90 |
-| 0.01 | -0.112 | 0.022 | 0.0% | 6.10 | 2.59 | 90% | 7.95 | 7.43 | 2.48 |
-| 0.02 | 0.034 | 0.044 | 0.0% | 6.02 | 1.34 | 93% | 5.57 | 5.26 | 1.31 |
-| 0.05 | 0.020 | 0.109 | 0.0% | 5.07 | 0.94 | 100% | 3.59 | 3.33 | 0.97 |
-| 0.1 | 0.125 | 0.218 | 0.0% | 4.79 | 0.53 | 100% | 2.54 | 2.36 | 0.51 |
-| 0.2 | 0.384 | 0.436 | 0.0% | 3.64 | 0.56 | 90% | 1.79 | 1.67 | 0.56 |
+| 0.01 | -0.112 | 0.027 | 0.0% | 6.10 | 2.59 | 90% | 7.95 | 7.43 | 2.48 |
+| 0.02 | 0.034 | 0.054 | 0.0% | 6.02 | 1.34 | 93% | 5.57 | 5.26 | 1.31 |
+| 0.05 | 0.020 | 0.136 | 0.0% | 5.07 | 0.94 | 100% | 3.59 | 3.33 | 0.97 |
+| 0.1 | 0.125 | 0.271 | 0.0% | 4.79 | 0.53 | 100% | 2.54 | 2.36 | 0.51 |
+| 0.2 | 0.384 | 0.542 | 0.0% | 3.64 | 0.56 | 90% | 1.79 | 1.67 | 0.56 |
 
 ## issuer_outage-v1
 
@@ -35,11 +35,11 @@ Share of traffic where the greedy log identifies the targets: 99%.
 | eps | cost (pp) | predicted cost (pp) | target mass without support | DM RMSE | DR RMSE | DR coverage | DR width | predicted DR width | SNIPS RMSE |
 |---|---|---|---|---|---|---|---|---|---|
 | 0.0 | 0.000 | - | 75.7% | 4.09 | 4.03 | 0% | 0.21 | - | 4.78 |
-| 0.01 | -0.031 | -0.020 | 0.0% | 3.74 | 2.04 | 93% | 7.71 | 8.16 | 1.98 |
-| 0.02 | -0.023 | -0.040 | 0.0% | 4.23 | 1.48 | 97% | 5.69 | 5.77 | 1.41 |
-| 0.05 | 0.031 | -0.099 | 0.0% | 3.27 | 0.79 | 100% | 3.65 | 3.65 | 0.83 |
-| 0.1 | -0.021 | -0.199 | 0.0% | 2.68 | 0.59 | 97% | 2.38 | 2.59 | 0.62 |
-| 0.2 | 0.081 | -0.397 | 0.0% | 2.70 | 0.41 | 97% | 1.74 | 1.84 | 0.42 |
+| 0.01 | -0.031 | 0.020 | 0.0% | 3.74 | 2.04 | 93% | 7.71 | 8.16 | 1.98 |
+| 0.02 | -0.023 | 0.039 | 0.0% | 4.23 | 1.48 | 97% | 5.69 | 5.77 | 1.41 |
+| 0.05 | 0.031 | 0.098 | 0.0% | 3.27 | 0.79 | 100% | 3.65 | 3.65 | 0.83 |
+| 0.1 | -0.021 | 0.196 | 0.0% | 2.68 | 0.59 | 97% | 2.38 | 2.59 | 0.62 |
+| 0.2 | 0.081 | 0.391 | 0.0% | 2.70 | 0.41 | 97% | 1.74 | 1.84 | 0.42 |
 
 ## slow_drift-v1
 
@@ -48,15 +48,16 @@ Share of traffic where the greedy log identifies the targets: 99%.
 | eps | cost (pp) | predicted cost (pp) | target mass without support | DM RMSE | DR RMSE | DR coverage | DR width | predicted DR width | SNIPS RMSE |
 |---|---|---|---|---|---|---|---|---|---|
 | 0.0 | 0.000 | - | 75.5% | 0.85 | 0.86 | 7% | 0.10 | - | 0.78 |
-| 0.01 | -0.001 | 0.024 | 0.0% | 0.72 | 0.86 | 100% | 4.31 | 4.85 | 0.86 |
-| 0.02 | 0.037 | 0.047 | 0.0% | 0.76 | 0.86 | 93% | 3.21 | 3.43 | 0.85 |
-| 0.05 | -0.046 | 0.118 | 0.0% | 0.52 | 0.60 | 97% | 1.93 | 2.17 | 0.58 |
-| 0.1 | 0.006 | 0.235 | 0.0% | 0.46 | 0.35 | 93% | 1.38 | 1.54 | 0.34 |
-| 0.2 | 0.167 | 0.470 | 0.0% | 0.49 | 0.30 | 83% | 0.98 | 1.09 | 0.30 |
+| 0.01 | -0.001 | 0.020 | 0.0% | 0.72 | 0.86 | 100% | 4.31 | 4.85 | 0.86 |
+| 0.02 | 0.037 | 0.041 | 0.0% | 0.76 | 0.86 | 93% | 3.21 | 3.43 | 0.85 |
+| 0.05 | -0.046 | 0.102 | 0.0% | 0.52 | 0.60 | 97% | 1.93 | 2.17 | 0.58 |
+| 0.1 | 0.006 | 0.204 | 0.0% | 0.46 | 0.35 | 93% | 1.38 | 1.54 | 0.34 |
+| 0.2 | 0.167 | 0.407 | 0.0% | 0.49 | 0.30 | 83% | 0.98 | 1.09 | 0.30 |
 ## Findings
 
 1. A greedy router's log looks identifiable but is not. The per-cell check says 99% of traffic is identifiable (the optimistic start tried every gateway once per cell), yet 75 to 81% of the targets' choices had zero logging probability at decision time. DR then has a narrow interval (0.10 to 0.21 pp) that covers the truth in 0 to 7% of runs: confidently wrong. `paygym ope` now reports the per-decision share for deterministic logs, from the logged action alone.
 2. DM on a greedy log is off by 0.85 to 6.6 pp (worst under flapping and issuer outage), and DR on that log is no better, because every correction term is missing.
 3. Any exploration restores coverage: from eps 0.01, DR covers 83 to 100%. At eps 0.05 to 0.1, DR RMSE is 0.35 to 0.94 pp.
 4. The plan's predicted DR width, made from the greedy log alone, is within 0.87 to 1.07 of the realised width in every scenario and eps (the +-20% exit criterion).
-5. The plan's exploration-cost prediction is not reliable. Realised costs up to eps 0.1 are within +-0.13 pp of zero, often negative: the greedy router (no discounting) gets stuck after changes and exploration unsticks it. The plan, whose reward model averages each cell over the whole log, predicts 0.1 to 0.24 pp at eps 0.1, and the wrong sign under issuer outage. A time-local reward model would be needed; until then the cost column should not be trusted, not even as a bound.
+5. The plan's exploration cost is a conservative upper bound. It now comes from a time fixed-effects reward model (a level per cell and 5-minute bin, plus a gateway offset per cell; D-27h), and it is at or above the realised cost in all 24 scenario and eps cases: 0.20 to 0.27 pp predicted at eps 0.1 against -0.02 to 0.13 pp realised. The gap is the learning benefit the prediction leaves out: the greedy router (no discounting) gets stuck after changes, and exploration unsticks it, so realised costs up to eps 0.1 sit within +-0.13 pp of zero and are often negative.
+6. The plan's first reward model, plain cell means over the whole log, got the sign wrong under issuer outage (-0.20 pp at eps 0.1): the greedy log tries alternatives only early, so the outage landed on the chosen gateway alone and made the alternatives look better. A sliding-window cell mean did not help, because the alternatives have no recent data to window; fitting time and gateway effects jointly does, because gateway contrasts are then taken at the same times.
