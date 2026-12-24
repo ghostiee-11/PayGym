@@ -124,7 +124,24 @@ fn usage() -> ! {
 #[tokio::main]
 async fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    if argv.len() % 2 == 1 || argv.iter().step_by(2).any(|k| !k.starts_with("--")) {
+    const FLAGS: [&str; 14] = [
+        "--policy",
+        "--gateways",
+        "--methods",
+        "--port",
+        "--shards",
+        "--seed",
+        "--snapshot",
+        "--gamma",
+        "--draws",
+        "--window-s",
+        "--xi",
+        "--bucket-size",
+        "--max-buckets",
+        "--hedging",
+    ];
+    let known = |k: &String| FLAGS.contains(&k.as_str());
+    if argv.len() % 2 == 1 || !argv.iter().step_by(2).all(known) {
         usage();
     }
     let args: HashMap<&str, &str> = argv
