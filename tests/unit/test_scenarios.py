@@ -10,6 +10,7 @@ FROZEN = {
     "ipl_surge-v1": "43a287de31e38ab7",
     "issuer_outage-v1": "8ecd5967dd01170f",
     "slow_drift-v1": "596e516c361e0333",
+    "upi_api_surge-v1": "e159f13b54aa531a",
 }
 
 

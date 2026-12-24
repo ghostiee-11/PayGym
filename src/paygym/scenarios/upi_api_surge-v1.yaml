@@ -1,0 +1,9 @@
+# docs/scenarios/upi_api_surge-v1.md. 12 April 2025: banks flooded NPCI with Check
+# Transaction calls and UPI failed nationwide for about 5 hours (11:40 to 16:40 IST),
+# with success below 50%. UPI only; every bank and gateway alike, so not routable (D-13s).
+horizon_s: 21600.0
+start_hour: 11.17      # t = 1800 s is 11:40
+traffic:
+  base_tps: 200.0      # assumption, keeps one run near 4M attempts
+events:
+  - {kind: network_fail, methods: [1, 2], points: [[1800, 0.0], [2700, 0.5], [18900, 0.5], [19800, 0.0]]}
