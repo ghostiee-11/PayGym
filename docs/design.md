@@ -50,8 +50,8 @@ Steps 1 and 2 do not depend on `g`, so routing cannot change them. Under common 
 
 ## 5. Randomness and common random numbers
 
-- One root `SeedSequence(seed)` spawns independent streams: `arrivals, regimes, issuer_regimes, drift, user, issuer, route, latency, delay, retry, policy`. Each stream is used only for its own purpose (D-18).
-- **Per-transaction uniforms are indexed by transaction, not consumed in call order.** Order `o` gets a fixed block of uniforms for up to 3 attempts, drawn when the order arrives: `u_user[a], u_issuer[a], u_route[a], u_lat[a], u_retry[a]` for `a = 1..3`. Whether attempt 2 happens depends on the policy, but its uniforms never shift another order's draws. Two policies on the same seed therefore differ only through their decisions (D-10).
+- One root `SeedSequence(seed)` spawns independent streams: `arrivals, regimes, issuer_regimes, drift, attempt, policy`. Each stream is used only for its own purpose (D-18).
+- **Per-order random blocks.** When an order arrives, the `attempt` stream draws its whole block for every possible attempt: 7 uniforms (user failure, user failure code, issuer failure, routing, late success, pending, retry) and 3 standard normals (latency, pending duration, retry delay) per attempt. Arrivals do not depend on the policy, so blocks are drawn in the same order for every policy, and whether attempt 2 happens never shifts another order's draws. Two policies on the same seed therefore differ only through their decisions (D-10, D-10a). Only the blocks of orders waiting to retry are kept in memory.
 - World paths (arrivals, regimes, drift) do not depend on the policy and are drawn up front for the whole horizon.
 - The policy gets its own stream, so a randomised policy never perturbs the world.
 
