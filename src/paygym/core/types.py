@@ -20,7 +20,7 @@ class FailureCode(IntEnum):
     # Gateway-caused: depends on the chosen gateway.
     GATEWAY_ERROR = 1
     TIMEOUT = 2
-    # Issuer-technical: same for every gateway.
+    # Issuer or network technical (bank down, UPI switch down): same for every gateway.
     ISSUER_DOWN = 3
     # User-caused: same for every gateway.
     INSUFFICIENT_FUNDS = 4

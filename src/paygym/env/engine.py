@@ -165,7 +165,8 @@ def run(world: World, policy: Policy, seed: int) -> RunResult:
         att = q.attempt_no - 1
         u, z = q.u[rows, att], q.z[rows, att]
         p_user = world.p_user[q.issuer, q.method]
-        p_iss = paths.issuer_fail[b, q.issuer]
+        # Issuer and network failures are both non-routable technical declines (ISSUER_DOWN).
+        p_iss = 1 - (1 - paths.issuer_fail[b, q.issuer]) * (1 - paths.network_fail[b, q.method])
         r = resolve(
             world, p_all[rows, a], p_iss, p_user, p_timeout[a, q.method], q.ts, q.method, a, u, z
         )

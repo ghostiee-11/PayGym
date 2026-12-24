@@ -80,3 +80,14 @@ class Cheater(UniformRandom):
 def test_invalid_policy_is_rejected(world):
     with pytest.raises(InvalidDecisionError):
         run(world, Cheater(), seed=8)
+
+
+def test_network_fail_hits_only_its_methods_on_every_gateway(tiny):
+    tiny["events"] = [{"kind": "network_fail", "methods": [1, 2], "points": [[0, 0.5], [60, 0.5]]}]
+    log = run(World.from_config(tiny), UniformRandom(), seed=3).log
+    code, method, action = (np.asarray(log[k]) for k in ("failure_code", "method", "action"))
+    down = code == 3  # ISSUER_DOWN
+    upi = np.isin(method, [1, 2])
+    assert down[~upi].mean() < 0.01
+    for g in range(3):
+        assert abs(down[upi & (action == g)].mean() - 0.5 * 0.9) < 0.03  # after user failures

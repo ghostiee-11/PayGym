@@ -196,6 +196,7 @@ class Paths:
     gw_offset: F  # (T, G): regime offset + drift + scripted offsets
     issuer_fail: F  # (T, I)
     season: F  # (T,)
+    network_fail: F  # (T, M): network-wide technical failure per method, e.g. UPI switch
 
 
 def _bucket(world: World, t: float) -> int:
@@ -227,6 +228,7 @@ def sample_paths(world: World, streams: dict[str, np.random.Generator]) -> Paths
         axis=1,
     )
     scripted = np.zeros((t_n, g_n))
+    network = np.zeros((t_n, world.n_methods))
     for ev in world.events:
         if ev["kind"] == "gateway_state":
             lo, hi = _bucket(world, ev["start"]), _bucket(world, ev["end"])
@@ -237,6 +239,10 @@ def sample_paths(world: World, streams: dict[str, np.random.Generator]) -> Paths
         elif ev["kind"] == "issuer_state":
             lo, hi = _bucket(world, ev["start"]), _bucket(world, ev["end"])
             iss_state[lo:hi, ev["issuer"]] = 1 if ev["state"] == "down" else 0
+        elif ev["kind"] == "network_fail":
+            lo, hi, vals = _ramp(world, ev["points"])
+            for m in ev["methods"]:
+                network[lo:hi, m] = vals
     drift = ou_path(
         world.drift_theta, world.drift_sigma, t_n, g_n, world.bucket_s, streams["drift"]
     )
@@ -246,4 +252,4 @@ def sample_paths(world: World, streams: dict[str, np.random.Generator]) -> Paths
     w = 2 * np.pi * hours / 24.0
     a1, b1, a2, b2 = world.season_coef
     season = a1 * np.sin(w) + b1 * np.cos(w) + a2 * np.sin(2 * w) + b2 * np.cos(2 * w)
-    return Paths(gw_state, gw_offset, issuer_fail, season)
+    return Paths(gw_state, gw_offset, issuer_fail, season, network)

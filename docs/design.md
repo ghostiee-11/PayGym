@@ -27,6 +27,7 @@ k(ρ)           = 1                     if ρ <= 1
 - `r_g(t)`: gateway regime offset. A 3-state continuous-time Markov chain over `{healthy, degraded, down}` with offsets `{0, -δ_g, -∞}`. Scripted events override the chain for their window.
 - `d_g(t)`: Ornstein-Uhlenbeck drift, `dd = -θ d dt + σ dW`, stepped exactly per bucket.
 - `fail_issuer(t, i)`: probability of an issuer-technical failure. Its own 2-state chain `{up, down}` plus a base rate fitted to NPCI TD. It is identical across gateways, so routing cannot avoid it (D-13b).
+- `fail_net(t, m)`: probability of a network-wide technical failure for method `m` (for example the UPI switch), scripted per scenario. It combines with the issuer term as `fail = 1 - (1 - fail_issuer)(1 - fail_net)` and is also not routable (D-13s).
 - `load_g(t)`: transactions sent to `g` in the last 1 s (a sliding window over buckets). Capacity coupling makes `p_eff` depend on the policy, which is why ground truth needs rollouts (section 6).
 
 ## 3. Outcome of one attempt
@@ -34,7 +35,7 @@ k(ρ)           = 1                     if ρ <= 1
 Each attempt has pre-drawn uniforms (section 5). With `u_user`, `u_issuer`, `u_route`, `u_lat`:
 
 1. If `u_user < p_user(c)`: **user-caused** failure (`insufficient_funds, user_abandon, wrong_pin, risk_decline`, split by fixed shares). `p_user` is fitted to NPCI BD for UPI and set per method otherwise.
-2. Else if `u_issuer < fail_issuer`: **issuer-technical** failure (`issuer_down`).
+2. Else if `u_issuer < fail`: **issuer-technical** failure (`issuer_down`).
 3. Else if `u_route < p_eff(t,c,g)`: **success**.
 4. Else **gateway-caused** failure (`gateway_error`).
 
@@ -139,4 +140,4 @@ Each is reported per seed and aggregated with a 95% CI. Comparisons use paired p
 
 ## 10. Attempt log
 
-Parquet, schema `v1`, partitioned as `scenario=<id>/run=<seed>` (D-38). `attempts.parquet` columns: `run_id, bucket, ts, txn_id, order_id, attempt_no, issuer, method, amount, action, propensity (chosen action), outcome, failure_code, latency_ms, fee, matured_ts`, plus `propensity_vec` and `eligible_mask` when G is 32 or less (D-41a). `ground_truth.parquet` holds per-bucket `season, gw_offset, gw_state, issuer_fail, load_tps`; `ground_truth_attempts.parquet` holds per-attempt `gt_p_success` and `gt_p_best` (D-41). The same seed must give byte-identical files.
+Parquet, schema `v1`, partitioned as `scenario=<id>/run=<seed>` (D-38). `attempts.parquet` columns: `run_id, bucket, ts, txn_id, order_id, attempt_no, issuer, method, amount, action, propensity (chosen action), outcome, failure_code, latency_ms, fee, matured_ts`, plus `propensity_vec` and `eligible_mask` when G is 32 or less (D-41a). `ground_truth.parquet` holds per-bucket `season, gw_offset, gw_state, issuer_fail, network_fail, load_tps`; `ground_truth_attempts.parquet` holds per-attempt `gt_p_success` and `gt_p_best` (D-41). The same seed must give byte-identical files.

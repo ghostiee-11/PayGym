@@ -45,6 +45,7 @@ def write(result: RunResult, root: str | Path, scenario: str) -> Path:
         "gw_offset": p.gw_offset,
         "gw_state": p.gw_state.astype(np.int8),
         "issuer_fail": p.issuer_fail,
+        "network_fail": p.network_fail,
         "load_tps": result.load_tps,
     }
     pq.write_table(_table(gt, meta), d / "ground_truth.parquet")
