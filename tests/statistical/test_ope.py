@@ -114,3 +114,5 @@ def test_unsupported_mass_counts_target_mass_on_zero_probability_gateways():
     from dataclasses import replace
 
     assert unsupported_mass(replace(d, pvec=None), {"type": "static", "order": [1, 0]}) is None
+    det = replace(d, pvec=None, pscore=np.ones(n))  # deterministic: only gateway 0 possible
+    assert unsupported_mass(det, {"type": "static", "order": [1, 0]}) == 1.0

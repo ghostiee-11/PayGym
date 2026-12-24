@@ -72,7 +72,9 @@ def _ope(args: argparse.Namespace) -> None:
         print(
             f"\nThe log has no usable propensities (deterministic router), so importance-"
             f"weighted estimates are impossible. Identifiable share of traffic for this "
-            f"target: {diag['identifiable_share']:.1%}."
+            f"target: {diag['identifiable_share']:.1%} by cell (the reward model has data), "
+            f"{1 - (plan.unsupported_mass(d, target) or 0.0):.1%} per decision (the router could "
+            "have made the target's choice)."
         )
         for c in diag["unidentifiable_cells"][:15]:
             print(f"  unidentifiable: issuer {c['issuer']}, method {c['method']}, "

@@ -54,10 +54,17 @@ def diagnose(d: Logged, target: dict[str, Any]) -> dict[str, Any]:
 def unsupported_mass(d: Logged, target: dict[str, Any]) -> float | None:
     """Mean target probability on gateways the logger could not have chosen at that moment
     (logging probability exactly zero). Importance weighting misses this share of the value,
-    so IPS is biased by up to that much. None when the log has no propensity vectors."""
-    if d.pvec is None:
+    so IPS is biased by up to that much. Exact from propensity vectors, or from a deterministic
+    log (every other gateway had probability zero); None otherwise. The per-cell check in
+    `diagnose` overstates support for learning routers: a greedy log was 99% identifiable by
+    cell but 75 to 81% unsupported per decision (docs/results/greedy_router.md)."""
+    zero = d.pvec <= 0 if d.pvec is not None else None
+    if zero is None and is_deterministic(d):
+        zero = np.ones_like(d.eligible)
+        zero[np.arange(len(d)), d.action] = False
+    if zero is None:
         return None
-    return float((target_probs(target, d.eligible) * (d.pvec <= 0)).sum(axis=1).mean())
+    return float((target_probs(target, d.eligible) * zero).sum(axis=1).mean())
 
 
 def _q_all(d: Logged, gap: float) -> F:
