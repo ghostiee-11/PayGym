@@ -100,6 +100,17 @@ def run(world: World, policy: Policy, seed: int) -> RunResult:
 Request = tuple[str, Any]
 
 
+def _streams(seed: int) -> tuple[dict[str, np.random.SeedSequence], dict[str, np.random.Generator]]:
+    ss = np.random.SeedSequence(seed).spawn(len(STREAMS))
+    seqs: dict[str, np.random.SeedSequence] = dict(zip(STREAMS, ss, strict=True))
+    return seqs, {k: np.random.default_rng(v) for k, v in seqs.items()}
+
+
+def paths_for(world: World, seed: int) -> Paths:
+    """The world paths a run with this seed will see, for privileged policies (the oracle)."""
+    return sample_paths(world, _streams(seed)[1])
+
+
 def simulate(
     world: World, seed: int, policy_name: str = ""
 ) -> Generator[Request, Decision | None, RunResult]:
@@ -107,9 +118,7 @@ def simulate(
 
     It yields requests; "act" must be answered with a Decision, the others with None.
     """
-    ss = np.random.SeedSequence(seed)
-    seqs = dict(zip(STREAMS, ss.spawn(len(STREAMS)), strict=True))
-    rngs = {k: np.random.default_rng(v) for k, v in seqs.items()}
+    seqs, rngs = _streams(seed)
     paths = sample_paths(world, rngs)
     counts = arrival_counts(world, rngs["arrivals"])
     yield ("reset", seqs["policy"])
