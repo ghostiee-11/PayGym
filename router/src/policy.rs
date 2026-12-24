@@ -4,9 +4,11 @@
 //! is updated only in event time from requests, never the wall clock (D-33).
 
 use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "policy", rename_all = "snake_case")]
 pub enum Config {
     SrWindow {
         bucket_size: u32,
@@ -65,7 +67,7 @@ impl Config {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum State {
     SrWindow {
         closed: Vec<VecDeque<(u32, u32)>>,
@@ -85,7 +87,7 @@ pub enum State {
     },
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Decision {
     pub gateway: usize,
     pub propensity: Vec<f64>,
@@ -273,6 +275,24 @@ impl State {
                 }
             }
             _ => unreachable!("state built from a different config"),
+        }
+    }
+
+    /// (successes, attempts) per gateway as the policy currently weighs them.
+    pub fn counts(&self) -> Vec<(f64, f64)> {
+        match self {
+            State::SrWindow { closed, cur, .. } => closed
+                .iter()
+                .zip(cur)
+                .map(|(q, c)| {
+                    q.iter()
+                        .chain([c])
+                        .fold((0.0, 0.0), |a, b| (a.0 + b.0 as f64, a.1 + b.1 as f64))
+                })
+                .collect(),
+            State::DTs { s, n, .. } | State::SwUcb { s, n, .. } => {
+                s.iter().copied().zip(n.iter().copied()).collect()
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 //! xoshiro256++ (Blackman and Vigna) with the samplers the policies need. Own code, so the
 //! core has no dependencies and every draw is reproducible from a seed.
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Rng {
     s: [u64; 4],
 }
