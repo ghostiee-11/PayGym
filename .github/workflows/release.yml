@@ -1,8 +1,8 @@
 name: release
 
 # Publishes to PyPI by trusted publishing when a version tag (v*) is pushed.
-# One-time setup on PyPI: add a pending publisher for this repository, workflow
-# release.yml, environment pypi.
+# One-time setup on PyPI: add a pending publisher for this repository and workflow
+# release.yml, with no environment (environments need a paid plan on private repos).
 
 on:
   push:
@@ -31,7 +31,6 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    environment: pypi
     permissions:
       id-token: write
     steps:
