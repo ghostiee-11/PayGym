@@ -91,6 +91,15 @@ def _ope(args: argparse.Namespace) -> None:
                   f"  {r['sr_cost_pp']:>12.3f}")  # fmt: skip
         return
     est, n_eff = estimate_all(Feedback(d.action, d.reward, d.pscore, pe, q), args.ci)
+    miss = plan.unsupported_mass(d, target)
+    if miss is None:
+        miss = 1 - plan.diagnose(d, target)["identifiable_share"]  # cell-level lower bound
+    if miss > 0.001:
+        print(
+            f"\nWARNING: {miss:.1%} of the target's choices fall on gateways the logger gave "
+            "zero probability. Importance-weighted estimates (IPS, SNIPS) miss that share; DR "
+            "relies on the reward model there. Log a uniform exploration floor to fix it.\n"
+        )
     print(f"effective sample size {n_eff:,.0f} of {len(d):,}\n")
     print(f"  {'estimator':13s} {'value':>8s}   95% CI ({args.ci})")
     for e in est:

@@ -18,6 +18,7 @@ from paygym.ope.ci import estimate_all
 from paygym.ope.data import from_run
 from paygym.ope.estimators import Feedback
 from paygym.ope.models import fit_q, target_probs
+from paygym.ope.plan import unsupported_mass
 from paygym.policies.baselines import FixedPolicy
 
 _TRUTH: dict[str, float] = {}
@@ -55,6 +56,7 @@ def validate(
         for target in targets:
             v = truth(scenario, target, seed, overrides)
             pe = target_probs(target, d.eligible)
+            miss = unsupported_mass(d, target)
             for sd in misspecs:
                 ps = d.pscore
                 if sd:
@@ -67,6 +69,6 @@ def validate(
                         "target": target.get("name", target["type"]), "misspec_sd": sd,
                         "estimator": e.name, "estimate": e.value, "lo": e.lo, "hi": e.hi,
                         "truth": v, "error": e.value - v, "covered": e.lo <= v <= e.hi,
-                        "ess": n_eff, "n": len(d),
+                        "ess": n_eff, "n": len(d), "unsupported": miss,
                     })  # fmt: skip
     return rows

@@ -51,6 +51,15 @@ def diagnose(d: Logged, target: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def unsupported_mass(d: Logged, target: dict[str, Any]) -> float | None:
+    """Mean target probability on gateways the logger could not have chosen at that moment
+    (logging probability exactly zero). Importance weighting misses this share of the value,
+    so IPS is biased by up to that much. None when the log has no propensity vectors."""
+    if d.pvec is None:
+        return None
+    return float((target_probs(target, d.eligible) * (d.pvec <= 0)).sum(axis=1).mean())
+
+
 def _q_all(d: Logged, gap: float) -> F:
     """q for every (row, gateway). Pairs never tried in a cell cannot be learned from the
     log, so they are assumed `gap` below the gateway the router chose (an assumption the

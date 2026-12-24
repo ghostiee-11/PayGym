@@ -32,6 +32,7 @@ class Logged:
     eligible: NDArray[np.bool_]  # (n, G)
     ts: NDArray[np.float64]
     gateways: list[str]
+    pvec: NDArray[np.float64] | None = None  # (n, G) logging probabilities, when logged
 
     def __len__(self) -> int:
         return len(self.action)
@@ -51,6 +52,7 @@ def from_run(result, first_only: bool = True) -> Logged:
         log["issuer"][keep], log["method"][keep], log["action"][keep],
         log["outcome"][keep].astype(np.float64), log["propensity"][keep].astype(np.float64),
         elig, log["ts"][keep], [f"G{i}" for i in range(g)],
+        log["propensity_vec"][keep].astype(np.float64) if "propensity_vec" in log else None,
     )  # fmt: skip
 
 
@@ -95,7 +97,12 @@ def from_parquet(path: str | Path, first_only: bool = True) -> Logged:
     if not elig[np.arange(len(action)), action].all():
         raise SchemaError("some logged actions are marked ineligible in `eligible_mask`")
     ts = col("ts").astype(np.float64) if "ts" in cols else np.arange(len(action), dtype=np.float64)
+    pvec = None
+    if "propensity_vec" in cols:
+        pvec = np.array([np.asarray(x, np.float64) for x in col("propensity_vec")])
+        if pvec.shape != elig.shape:
+            raise SchemaError("`propensity_vec` must have one entry per gateway")
     return Logged(
         _codes(col("issuer"), "issuer")[0], _codes(col("method"), "method")[0], action,
-        outcome, pscore, elig, ts, gateways,
+        outcome, pscore, elig, ts, gateways, pvec,
     )  # fmt: skip
