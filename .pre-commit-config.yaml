@@ -11,7 +11,7 @@ repos:
         name: ruff format
         entry: uv run ruff format
         language: system
-        types: [python]
+        types_or: [python, markdown]
       - id: pyright
         name: pyright
         entry: uv run pyright
