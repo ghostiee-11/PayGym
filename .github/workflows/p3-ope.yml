@@ -7,16 +7,30 @@ on:
       seeds:
         description: number of seeds
         default: "10"
+      scenarios:
+        description: comma-separated scenario ids
+        default: ipl_surge-v1,issuer_outage-v1,slow_drift-v1,fee_change-v1,flapping-v1,upi_api_surge-v1
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      scenarios: ${{ steps.s.outputs.scenarios }}
+    steps:
+      - id: s
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: echo "scenarios=$(python3 -c 'import json,os;print(json.dumps(os.environ["SCENARIOS"].split(",")))')" >> "$GITHUB_OUTPUT"
+
   shard:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        scenario: [ipl_surge-v1, issuer_outage-v1, slow_drift-v1, fee_change-v1, flapping-v1, upi_api_surge-v1]
+        scenario: ${{ fromJSON(needs.plan.outputs.scenarios) }}
         logger: [uniform, eps_greedy, d_ts, d_ts_mix]
     runs-on: ubuntu-latest
     timeout-minutes: 180
