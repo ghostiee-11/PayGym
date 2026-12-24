@@ -33,6 +33,7 @@ dev = [
     "gymnasium>=1.0",
     "types-pyyaml>=6.0.12.20261223",
     "openpyxl>=3.1",
+    "matplotlib>=3.10.9",
 ]
 
 [build-system]
