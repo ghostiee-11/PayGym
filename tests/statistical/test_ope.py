@@ -71,7 +71,7 @@ def test_validate_against_paygym_ground_truth():
     from paygym.policies.baselines import UniformRandom
 
     s = {"horizon_s": 120.0, "traffic": {"base_tps": 100.0}}
-    rows = validate("slow_drift-v1", UniformRandom(), {"type": "static"}, [0], s)
+    rows = validate("slow_drift-v1", UniformRandom(), [{"type": "static"}], [0], s)
     by = {r["estimator"]: r for r in rows}
     assert set(by) == {"ips", "clipped_ips", "snips", "dm", "dr", "switch_dr", "dr_shrinkage"}
     for name in ("ips", "dr"):
