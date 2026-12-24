@@ -77,3 +77,40 @@ def test_validate_against_paygym_ground_truth():
     for name in ("ips", "dr"):
         r = by[name]
         assert abs(r["error"]) < 2 * (r["hi"] - r["lo"])  # within two CI widths of the truth
+
+
+def test_tuned_clip_keeps_rare_large_weights():
+    """Epsilon-greedy log where under 1% of positive weights carry 30% of the value: a 99th
+    percentile clip loses that 30%; the MSE-tuned clip must not (D-27e)."""
+    from paygym.ope.estimators import clipped_ips, dr_shrinkage, switch_dr
+
+    rng = np.random.default_rng(0)
+    n, g = 200_000, 3
+    mismatch = rng.random(n) < 0.3  # logger's greedy arm is 1 here; the target's is always 0
+    greedy = np.where(mismatch, 1, 0)
+    probs = np.full((n, g), 0.02)
+    probs[np.arange(n), greedy] = 0.96
+    a = (rng.random(n)[:, None] > probs.cumsum(1)).sum(1)
+    r = (rng.random(n) < np.where(a == 0, 0.9, 0.5)).astype(float)
+    target = np.zeros((n, g))
+    target[:, 0] = 1.0
+    fb = Feedback(a, r, probs[np.arange(n), a], target, np.full((n, g), 0.7))
+    for f in (clipped_ips, switch_dr, dr_shrinkage):
+        assert abs(f(fb).mean() - 0.9) < 0.03, f.__name__
+
+
+def test_unsupported_mass_counts_target_mass_on_zero_probability_gateways():
+    from paygym.ope.data import Logged
+    from paygym.ope.plan import unsupported_mass
+
+    n = 4
+    pvec = np.array([[1.0, 0.0], [0.5, 0.5], [1.0, 0.0], [0.5, 0.5]])
+    d = Logged(
+        np.zeros(n, np.int64), np.zeros(n, np.int64), np.zeros(n, np.int64), np.ones(n),
+        pvec[:, 0], np.ones((n, 2), bool), np.arange(n, dtype=float), ["a", "b"], pvec,
+    )  # fmt: skip
+    # target always picks gateway 1: unsupported on rows 0 and 2
+    assert unsupported_mass(d, {"type": "static", "order": [1, 0]}) == 0.5
+    from dataclasses import replace
+
+    assert unsupported_mass(replace(d, pvec=None), {"type": "static", "order": [1, 0]}) is None
