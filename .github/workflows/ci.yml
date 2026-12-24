@@ -20,7 +20,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
-      - run: uv run --locked pyright
+      - run: uv run --locked --all-extras pyright
 
   test:
     strategy:
@@ -34,7 +34,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: uv run --locked pytest
+      - run: uv run --locked ${{ matrix.os == 'ubuntu-latest' && '--all-extras' || '' }} pytest  # LightGBM needs libomp on macOS
 
   rust:
     runs-on: ubuntu-latest

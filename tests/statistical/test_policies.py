@@ -15,17 +15,19 @@ from paygym.policies.bandits import (
     PooledTS,
     SlidingWindowUCB,
 )
-from paygym.policies.contextual import LinTS, LinUCB
+from paygym.policies.contextual import GreedyGBT, LinTS, LinUCB
 from paygym.policies.sr_window import SRWindow
 
 POLICIES = [
     EpsilonGreedy, UCB1, DiscountedUCB, SlidingWindowUCB, DiscountedTS, SRWindow, PooledTS,
-    BOCPDGatedTS, LinUCB, LinTS,
+    BOCPDGatedTS, LinUCB, LinTS, GreedyGBT,
 ]  # fmt: skip
 
 
 @pytest.mark.parametrize("cls", POLICIES, ids=lambda c: c.name)
 def test_converges_to_best_arm_on_stationary_two_arm_world(tiny, cls):
+    if cls is GreedyGBT:
+        pytest.importorskip("lightgbm")
     tiny.update(horizon_s=120.0)
     tiny["gateways"].update(n=2, base_sr=[0.95, 0.80])
     tiny["issuers"] = {"n": 1, "bd": 0.0, "td": 0.0}

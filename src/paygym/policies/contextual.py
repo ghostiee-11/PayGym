@@ -133,3 +133,86 @@ class LinTS(_Linear):
         np.add.at(prop, (np.tile(np.arange(n), self.draws), win.ravel()), 1.0 / self.draws)
         action = win[self.rng.integers(0, self.draws, n), np.arange(n)].astype(np.int64)
         return Decision(action, prop)
+
+
+class GreedyGBT:
+    """Doppler-style greedy router (Razorpay's public description, not its code): a gradient
+    boosted classifier of success on (issuer, method, log amount, gateway), retrained every
+    `retrain_s` seconds of event time on the last `window_s` seconds of matured outcomes;
+    each transaction goes to the eligible gateway with the highest predicted success.
+    Uniform over eligible gateways until the first model. Needs the `gbt` extra (LightGBM).
+    """
+
+    name = "gbt_greedy"
+
+    def __init__(
+        self,
+        retrain_s: float = 60.0,
+        window_s: float = 600.0,
+        max_rows: int = 50_000,
+        rounds: int = 50,
+        num_leaves: int = 31,
+    ) -> None:
+        self.retrain_s, self.window_s, self.max_rows = retrain_s, window_s, max_rows
+        self.params = {
+            "objective": "binary", "num_leaves": num_leaves, "learning_rate": 0.1,
+            "min_data_in_leaf": 50, "num_threads": 1, "verbose": -1, "seed": 0,
+        }  # fmt: skip
+        self.rounds = rounds
+
+    def reset(self, seed: np.random.SeedSequence, n_gateways: int) -> None:
+        import lightgbm  # optional dependency, loaded only when this policy is used
+
+        self.lgb = lightgbm
+        self.rng = np.random.default_rng(seed)
+        self.params["seed"] = int(self.rng.integers(2**31))
+        self.g = n_gateways
+        self.ctx_of = np.zeros((0, 3))  # issuer, method, log amount by txn_id
+        self.rows: list[F] = []  # feedback: issuer, method, log amount, gateway, outcome, t
+        self.model = None
+        self.next_fit = self.retrain_s
+
+    def act(self, ctx: ContextBatch) -> Decision:
+        c = np.column_stack([ctx.issuer, ctx.method, np.log1p(ctx.amount)]).astype(np.float64)
+        need = int(ctx.txn_id.max()) + 1
+        if need > len(self.ctx_of):
+            grown = np.zeros((max(need, 2 * len(self.ctx_of)), 3))
+            grown[: len(self.ctx_of)] = self.ctx_of
+            self.ctx_of = grown
+        self.ctx_of[ctx.txn_id] = c
+        t = float(ctx.ts.min())
+        if t >= self.next_fit:
+            self._fit(t)
+            self.next_fit = t + self.retrain_s
+        e = ctx.eligible
+        if self.model is None:
+            prop = e / e.sum(axis=1, keepdims=True)
+            u = self.rng.random(len(ctx))[:, None]
+            action = (u >= prop.cumsum(axis=1)).sum(axis=1).clip(0, self.g - 1)
+            return Decision(action.astype(np.int64), prop)
+        n = len(ctx)
+        x = np.column_stack([np.repeat(c, self.g, axis=0), np.tile(np.arange(self.g), n)])
+        score = np.asarray(self.model.predict(x)).reshape(n, self.g)
+        action = np.where(e, score, -np.inf).argmax(axis=1).astype(np.int64)
+        return Decision(action, one_hot(action, self.g))
+
+    def update(self, fb: FeedbackBatch) -> None:
+        if len(fb) == 0:
+            return
+        c = self.ctx_of[fb.txn_id]
+        self.rows.append(
+            np.column_stack([c, fb.action, fb.outcome, fb.matured_ts]).astype(np.float64)
+        )
+
+    def _fit(self, t: float) -> None:
+        if not self.rows:
+            return
+        data = np.concatenate(self.rows)
+        data = data[data[:, 5] >= t - self.window_s]
+        self.rows = [data]
+        if len(data) < 500 or data[:, 4].min() == data[:, 4].max():
+            return
+        if len(data) > self.max_rows:
+            data = data[self.rng.choice(len(data), self.max_rows, replace=False)]
+        ds = self.lgb.Dataset(data[:, :4], data[:, 4], categorical_feature=[0, 1, 3])
+        self.model = self.lgb.train(self.params, ds, self.rounds)
