@@ -197,13 +197,19 @@ class DiscountedTS(CellBandit):
     then exactly the share of the group's samples won by each gateway, with no Monte Carlo
     error (D-24, revised). When both Beta parameters exceed `normal_above`, posteriors are
     sampled as Normals with the same mean and variance, which is 5x cheaper.
+
+    Sample shares can be exactly zero, so the log has no support for some targets. With
+    uniform_mix > 0, that fraction of transactions routes uniformly over eligible gateways,
+    which puts every propensity at or above uniform_mix / (eligible gateways) (D-24a).
     """
 
     name = "d_ts"
     normal_above = 10.0
 
-    def __init__(self, gamma: float = 0.99, draws: int = 128) -> None:
-        self.gamma, self.draws = gamma, draws
+    def __init__(self, gamma: float = 0.99, draws: int = 128, uniform_mix: float = 0.0) -> None:
+        self.gamma, self.draws, self.uniform_mix = gamma, draws, uniform_mix
+        if uniform_mix:
+            self.name = f"d_ts_mix{uniform_mix:g}"
 
     def _draw(self, a: F, b: F) -> F:
         """Posterior samples, shape (draws, *a.shape)."""
@@ -227,4 +233,9 @@ class DiscountedTS(CellBandit):
         prop = counts.reshape(k, self.g)[inv] / self.draws
         pick = self.rng.integers(0, self.draws, len(ctx))
         action = win[pick, inv].astype(np.int64)
+        if self.uniform_mix:
+            el = ctx.eligible
+            uni = np.where(el, self.rng.random(el.shape), -1.0).argmax(axis=1)
+            action = np.where(self.rng.random(len(ctx)) < self.uniform_mix, uni, action)
+            prop = (1 - self.uniform_mix) * prop + self.uniform_mix * el / el.sum(1, keepdims=True)
         return Decision(action, prop)

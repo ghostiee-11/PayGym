@@ -65,3 +65,20 @@ def test_ts_propensities_are_exact_sample_shares(tiny):
     assert ((d.propensity * pol.draws) % 1 == 0).all()  # shares of the group's samples
     assert np.allclose(d.propensity.sum(axis=1), 1.0)
     assert (d.propensity[np.arange(n), d.action] > 0).all()
+
+
+def test_ts_uniform_mix_floors_propensities_and_matches_frequencies():
+    pol = DiscountedTS(uniform_mix=0.06)
+    pol.reset(np.random.SeedSequence(0), 3)
+    pol._grow(1)
+    pol.s[0], pol.n[0] = [900.0, 10.0, 10.0], [1000.0, 1000.0, 1000.0]  # arm 0 dominates
+    n = 60_000
+    ctx = ContextBatch(
+        np.zeros(n), np.arange(n), np.arange(n), np.ones(n, np.int64), np.zeros(n, np.int64),
+        np.zeros(n, np.int64), np.ones(n), np.ones((n, 3), bool),
+    )  # fmt: skip
+    d = pol.act(ctx)
+    assert pol.name == "d_ts_mix0.06"
+    assert (d.propensity >= 0.02 - 1e-12).all()
+    freq = np.bincount(d.action, minlength=3) / n
+    assert np.allclose(freq, d.propensity.mean(axis=0), atol=0.005)
