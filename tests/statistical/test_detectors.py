@@ -29,6 +29,14 @@ def test_detects_drop_and_recovery_within_a_few_buckets(det):
     assert max(res["delays"]) <= 3, res
 
 
+def test_score_pairs_delays_with_changes_and_spares_busy_alarms():
+    busy = np.zeros(100, bool)
+    busy[40:60] = True
+    res = score(np.array([12, 45, 80]), [10, 30, 70], horizon=100, tol=5, busy=busy)
+    assert res["delays"] == [2, None, None]  # 45 is too late for 30, 80 too late for 70
+    assert res["false_alarms"] == 1  # 45 is busy, 80 is not
+
+
 @pytest.mark.parametrize("det", DETECTORS)
 def test_default_threshold_is_quiet_on_stationary_streams(det):
     alarms = sum(len(run(det(), *stream(s, [0.9], length=1000))) for s in range(5))

@@ -175,20 +175,33 @@ def run(det, k: F, n: F) -> NDArray[np.int64]:
     return np.flatnonzero([det.step(float(a), float(b)) for a, b in zip(k, n, strict=True)])
 
 
-def score(alarms: NDArray[np.int64], changes: list[int], horizon: int, tol: int) -> dict:
-    """An alarm within `tol` buckets after a change detects it (the first one counts); every
-    other alarm is false. Delays are in buckets; missed changes have none."""
-    alarms = np.asarray(alarms)
+def score(
+    alarms: NDArray[np.int64],
+    changes: list[int],
+    horizon: int,
+    tol: int,
+    busy: NDArray[np.bool_] | None = None,
+) -> dict:
+    """An alarm within `tol` buckets after a change detects it (the first one counts). Other
+    alarms are false, except inside `busy` buckets (a degradation in progress), where a
+    restarting detector re-alarming on a slow decline is redundant, not false. `delays` has
+    one entry per change, in buckets, None when missed."""
+    alarms = np.asarray(alarms, np.int64)
     used = np.zeros(len(alarms), bool)
-    delays: list[int] = []
+    delays: list[int | None] = []
     for c in changes:
         hit = np.flatnonzero((alarms >= c) & (alarms <= c + tol) & ~used)
         if len(hit):
             used[hit[0]] = True
-            delays.append(int(alarms[hit[0]] - c))
+        delays.append(int(alarms[hit[0]] - c) if len(hit) else None)
+    near = np.zeros(horizon, bool) if busy is None else busy.copy()
+    for c in changes:
+        near[c : c + tol + 1] = True
+    false = ~used & ~near[np.minimum(alarms, horizon - 1)]
+    found = [x for x in delays if x is not None]
     return {
         "delays": delays,
-        "detected": len(delays) / max(len(changes), 1),
-        "false_alarms": int((~used).sum()),
-        "false_per_bucket": float((~used).sum()) / horizon,
+        "detected": len(found) / max(len(changes), 1),
+        "false_alarms": int(false.sum()),
+        "false_per_bucket": float(false.sum()) / horizon,
     }
