@@ -1,0 +1,59 @@
+name: p5-parity
+
+# Manual run: Rust router against the Python policies it ports (TOST), then report.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.m.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - id: m
+        run: echo "jobs=$(uv run --locked python experiments/p5_parity.py matrix)" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: cargo build --release --locked
+      - env:
+          JOB: ${{ matrix.job }}
+        run: |
+          IFS=: read -r POL SCEN SEEDS <<< "$JOB"
+          uv run --locked python experiments/p5_parity.py run "$POL" "$SCEN" "$SEEDS" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-${{ strategy.job-index }}
+          path: out/*.json
+
+  report:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: parity
+      - run: uv run --locked --extra gbt python experiments/p5_parity.py report parity && cat docs/results/parity.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity
+          path: |
+            docs/results/parity.md
+            parity
