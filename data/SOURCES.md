@@ -37,9 +37,11 @@ Audit date: 2026-12-24. Every source PayGym calibrates from is listed here with 
 
 ## Statuspage-hosted payment providers
 
-- **Providers with Atlassian Statuspage APIs:** Worldpay (`status.worldpay.com`), GoCardless (`status.gocardless.com`). Mollie and Hyperswitch answer `summary.json` but not `incidents.json`.
+- **Providers with Atlassian Statuspage APIs:** Worldpay (`status.worldpay.com`), GoCardless (`status.gocardless.com`, which redirects to `www.gocardless-status.com`). Mollie and Hyperswitch answer `summary.json` but not `incidents.json`.
 - **Cap:** `/api/v2/incidents.json` returns only the 50 most recent incidents. For Worldpay that is about 6 weeks; for GoCardless 25 incidents back to 2026-02. Older incidents need the paginated `/history` pages; check each provider's terms before collecting them.
 - **Use:** a pooled outage-duration and severity distribution with a per-provider effect. These are not Indian gateways, so they inform the distribution's shape, not India-specific frequency.
+
+- **Fetched:** 2026-12-24 by `python -m paygym.calibration.status --fetch` into `data/raw/status/` (git-ignored). Derived table: `data/processed/outages.csv`; fit: `calibration/outages-2026-12-24.yaml`. Incidents posted with zero duration (retroactive notices) are dropped from the fit.
 
 ## Razorpay status page
 

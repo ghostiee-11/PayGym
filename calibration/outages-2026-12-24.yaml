@@ -1,0 +1,43 @@
+source: 'Public status pages: https://status.juspay.in/history.rss, https://status.worldpay.com/api/v2/incidents.json,
+  https://www.gocardless-status.com/api/v2/incidents.json'
+dropped_zero_duration: 5
+durations:
+  n: 75
+  lognormal_sigma_pooled: 1.7928
+  ks_exponential:
+    d: 0.3752
+    p: 0.0
+  ks_lognormal:
+    d: 0.1015
+    p: 0.4031
+  providers:
+    gocardless:
+      n: 23
+      span_days: 281.3
+      incidents_per_day: 0.0818
+      median_min: 242.25
+      mean_min: 6591.45
+      lognormal_mu: 6.6355
+    juspay:
+      n: 9
+      span_days: 671.5
+      incidents_per_day: 0.0134
+      median_min: 9.0
+      mean_min: 69.67
+      lognormal_mu: 2.6886
+    worldpay:
+      n: 43
+      span_days: 42.5
+      incidents_per_day: 1.0119
+      median_min: 141.45
+      mean_min: 633.95
+      lognormal_mu: 5.1738
+simulator:
+  from: juspay
+  regime_rates:
+    healthy_to_degraded: 1.550925925925926e-07
+    degraded_to_healthy: 0.00023922300368403428
+  regime_hold_sigma:
+  - 0.0
+  - 1.7928
+  - 0.0

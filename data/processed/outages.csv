@@ -1,0 +1,101 @@
+provider,id,started_at,duration_min,impact,components,production
+gocardless,01KJ5GRVWHD9H73QRFFKD0YK4E,2026-02-23T15:09:33+00:00,4329.02,none,,True
+gocardless,01KJ7YN58MXE8PKB2WRDB4HGYK,2026-02-24T13:50:41+00:00,158.3,major,,True
+gocardless,01KJA4ZJQA58VWT7ZR518V762P,2026-02-25T10:19:43+00:00,7233.47,minor,,True
+gocardless,01KJWAKNT9S4DJKQ44HSYPJ169,2026-03-04T11:44:24+00:00,198.78,none,,True
+gocardless,01KKKBZRHX613QYS9QD22AM23T,2026-03-13T10:31:00+00:00,275.33,minor,,True
+gocardless,01KKXWWNXY8VZR6FD9C9GQHMQX,2026-03-17T12:38:50+00:00,-37.83,none,,True
+gocardless,01KMQPJV7PB5EXD0YE5VPZJKWX,2026-03-27T13:08:51+00:00,53.13,minor,,True
+gocardless,01KMYVQ9J9YHQ4AX331GV6ZS1Z,2026-03-30T07:53:21+00:00,142.32,minor,,True
+gocardless,01KP38R433ENH2PYW8N4JHYD6W,2026-04-13T11:13:39+00:00,-153.65,none,,True
+gocardless,01KP5VTDBHY8NT23PEN77TEVX8,2026-04-14T11:25:26+00:00,115.35,minor,,True
+gocardless,01KPB5KSHSSAEDG2GVQA912ZNQ,2026-04-16T12:52:47+00:00,150.1,major,,True
+gocardless,01KQFAXEZW2BQNFNT8EMKEJSC3,2026-04-30T13:58:06+00:00,75.23,none,,True
+gocardless,01KS01E9Z9Y2FCJM76MKAFJ1J4,2026-05-19T11:55:19+00:00,1504.65,major,,True
+gocardless,01KT9V3HE6AXX7G5DXRR986AZ5,2026-06-04T17:32:41+00:00,31255.83,none,,True
+gocardless,01KY4YF669WP2D497RWFHSV0M1,2026-07-22T12:58:04+00:00,60.68,minor,,True
+gocardless,01M0T2AV0S8GND8FCVPNYBM4AH,2026-08-24T14:21:02+00:00,242.25,major,,True
+gocardless,01M1HSS60S9W7Y9H5WW0PGHA84,2026-09-02T19:33:22+00:00,11268.9,minor,,True
+gocardless,01M1PKNZVVZP9WWBSSX2TF1JQQ,2026-09-04T16:22:58+00:00,24218.23,none,,True
+gocardless,01M3299ZA8ZY96GYDV166XZCC3,2026-09-21T15:28:13+00:00,1468.52,major,,True
+gocardless,01M3A6YXV9JZ0JBE8C6ESH1VGN,2026-09-24T17:21:10+00:00,58565.1,minor,,True
+gocardless,01M3VQWRC4RK9C8KZBP7VZK7PA,2026-10-01T12:44:09+00:00,5558.42,minor,,True
+gocardless,01M4QM8KQGVJB5ME8C79Y97DHJ,2026-10-12T08:39:28+00:00,4309.52,none,,True
+gocardless,01M5CWKHNEDARETEQ79FFE1AV9,2026-10-20T14:49:18+00:00,55.23,none,,True
+gocardless,01M78J4V3QZWSPEKF8Z1WBZ4B3,2026-11-12T19:00:56+00:00,178.07,minor,,True
+gocardless,01M8ST3JV2T3QQGVN10ESFZQ2N,2026-12-01T22:02:51+00:00,186.87,minor,,True
+juspay,https://status.juspay.in/incident/cls4u2klw88923icn9tjxiyghv,2024-02-02T16:02:04+00:00,7901.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/clvkpwczs51821kfoffh8b6yq0,2024-04-29T08:48:42+00:00,1516.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/clz033xjc161387h8ll7fptjs75,2024-07-24T16:09:00+00:00,24.0,,API,True
+juspay,https://status.juspay.in/incident/clz19lr1e85293qmopfu49e9in,2024-07-25T12:43:45+00:00,3484.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/clzmfoavs707730gzofiqvsp5mm,2024-08-06T15:18:00+00:00,7.0,,API,True
+juspay,https://status.juspay.in/incident/clzippu0b226928htn72f7zqn8c,2024-08-06T15:36:00+00:00,9.0,,API,True
+juspay,https://status.juspay.in/incident/clzurlsu62915ggnedk6yfgf9,2024-08-15T04:12:59+00:00,9.0,,API,True
+juspay,https://status.juspay.in/incident/clzy85qhs00nlfoeuuv14ymsn,2024-08-17T14:19:42+00:00,59.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cm0ktrytt000jjx902i983uta,2024-09-02T09:55:47+00:00,182.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cm3spstmr0030vyul3nzdpyjx,2024-11-22T12:25:45+00:00,479.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cm667nua50045cbci5dgt7x4l,2025-01-21T08:26:10+00:00,494.0,,API,True
+juspay,https://status.juspay.in/incident/cmafa6xyl00q894cp8as8h8sc,2025-05-05T13:20:00+00:00,60.0,,API,True
+juspay,https://status.juspay.in/incident/cmafahvvg00ml26huerk396e1,2025-05-06T09:50:00+00:00,20.0,,API,True
+juspay,https://status.juspay.in/incident/cmbhz53ye0003235v5304svge,2025-06-04T13:19:25+00:00,137.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfmup89k00jd10hy0hlrmcgt,2025-09-16T17:52:46+00:00,2.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfmuwvnl00xh63ng5io2guhk,2025-09-16T17:58:43+00:00,4.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfmv8jqr014w13o70ftxvl8n,2025-09-16T18:07:47+00:00,2.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfmxnyu700d0e6myasc8vbez,2025-09-16T19:15:46+00:00,4.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfmy4m0b00ihdnhe4a6eu110,2025-09-16T19:28:43+00:00,3.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfmyg75r00hnv2nq9fs1wfam,2025-09-16T19:37:43+00:00,4.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfnhydu6055tq5vbrba3nh58,2025-09-17T04:43:44+00:00,11.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmfnj8oio05edo0m5gu1pc26p,2025-09-17T05:19:44+00:00,10.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmjsk1i7m01xh29ttalxanx75,2025-12-30T11:34:00+00:00,2.0,,Payment Page;API,True
+juspay,https://status.juspay.in/incident/cmn7kldim004mkcr4nif2sajz,2026-03-26T14:30:56+00:00,3.0,,Sandbox,False
+juspay,https://status.juspay.in/incident/cmpo4wi9900quphm6dkd9x4zn,2026-05-27T05:20:00+00:00,2.0,,SDK;API;Payment Page,True
+worldpay,z98k4zjzkbl3,2026-11-04T16:45:43.933000+00:00,2405.64,minor,Funding & Payouts,True
+worldpay,qgfd4cdf8tmn,2026-11-05T14:16:41.981000+00:00,26.56,minor,Authorization & Payments,True
+worldpay,x6w2t0mmh30s,2026-11-05T17:46:23.910000+00:00,49.46,minor,Authorization & Payments,True
+worldpay,dhsbsxf16w9h,2026-11-05T20:46:14.048000+00:00,793.22,minor,Authorization & Payments,True
+worldpay,9zxww29vwv7g,2026-11-08T07:57:21.006000+00:00,0.0,none,Authorization & Payments,True
+worldpay,n1c63x45v7pk,2026-11-09T02:08:17.519000+00:00,0.0,none,Authorization & Payments,True
+worldpay,tbp4cy6j8v0b,2026-11-10T14:40:12.033000+00:00,259.8,none,,True
+worldpay,bfzsxp4tqjp8,2026-11-13T07:43:04+00:00,1395.17,minor,Portals & Reporting,True
+worldpay,f2lwqwgn06x6,2026-11-13T18:09:48.264000+00:00,8737.55,minor,Funding & Payouts,True
+worldpay,jqmyshlmfjwn,2026-11-13T18:45:07.212000+00:00,0.0,none,Portals & Reporting,True
+worldpay,vh1781jlr5yg,2026-11-14T00:57:09+00:00,3761.99,minor,Funding & Payouts,True
+worldpay,ny434wpq66v8,2026-11-15T16:46:59.667000+00:00,1240.04,minor,Authorization & Payments,True
+worldpay,nrfvcqqq02md,2026-11-16T15:00:27.269000+00:00,23.35,minor,Portals & Reporting,True
+worldpay,v9dpdlt64vdq,2026-11-17T03:47:58.277000+00:00,1139.98,minor,Authorization & Payments,True
+worldpay,7vx925cdk9j7,2026-11-17T08:33:22+00:00,209.02,minor,Authorization & Payments,True
+worldpay,92sc29spt7lc,2026-11-17T11:37:06+00:00,111.15,minor,Portals & Reporting,True
+worldpay,8t8v9fbfmfby,2026-11-17T15:05:04.149000+00:00,16.87,minor,Portals & Reporting,True
+worldpay,v1d8dpnn7jnz,2026-11-17T21:51:36.623000+00:00,-51.61,none,,True
+worldpay,fyj16wlzt4wj,2026-11-17T23:59:05.246000+00:00,172.28,minor,Authorization & Payments,True
+worldpay,d9vf3177n54g,2026-11-18T19:51:17+00:00,136.31,minor,Authorization & Payments,True
+worldpay,9hvrfqgl3st1,2026-11-21T06:04:16.440000+00:00,318.2,minor,Portals & Reporting,True
+worldpay,v01mtlww9yk7,2026-11-21T15:19:35+00:00,119.83,none,Authorization & Payments,True
+worldpay,7xg9z9943kfs,2026-11-24T09:56:52.271000+00:00,1917.56,minor,Portals & Reporting,True
+worldpay,kgpl0c94z4kt,2026-11-27T16:57:22.708000+00:00,28.38,none,Authorization & Payments,True
+worldpay,3c7vl9k6lv3z,2026-11-28T01:21:58.380000+00:00,150.47,minor,Authorization & Payments,True
+worldpay,nqwgf0cnrsy0,2026-11-29T23:57:05.805000+00:00,0.0,none,Authorization & Payments,True
+worldpay,3sytssb5bzdd,2026-11-30T17:25:21.625000+00:00,28.38,minor,Authorization & Payments,True
+worldpay,xmz389wvzggz,2026-12-01T01:55:22.837000+00:00,133.5,minor,Authorization & Payments,True
+worldpay,vxzs7sbcjsv4,2026-12-01T11:17:31.959000+00:00,0.0,none,Authorization & Payments,True
+worldpay,vp1c6wcr90ss,2026-12-01T14:36:32.962000+00:00,1315.53,minor,Acquiring Services,True
+worldpay,6nylfbssp7wd,2026-12-01T15:00:56.836000+00:00,141.45,minor,Portals & Reporting,True
+worldpay,pmf3qz6dcgmz,2026-12-01T18:04:03.897000+00:00,187.81,minor,Portals & Reporting,True
+worldpay,y0zkr0bh2hy5,2026-12-02T14:59:36.577000+00:00,189.5,minor,Portals & Reporting,True
+worldpay,0vk7p0n4s3hw,2026-12-02T18:14:01.381000+00:00,198.66,none,Portals & Reporting,True
+worldpay,tczdbrlj6zhz,2026-12-03T14:59:03.298000+00:00,48.04,minor,Portals & Reporting,True
+worldpay,9m1n3lcs881s,2026-12-03T17:59:37.276000+00:00,49.78,minor,Portals & Reporting,True
+worldpay,78lgnv2gdfkk,2026-12-04T20:15:32.823000+00:00,58.33,none,Authorization & Payments,True
+worldpay,wfp73q10sclw,2026-12-06T09:26:57.551000+00:00,27.71,minor,Authorization & Payments,True
+worldpay,2jkxw0m2ds3d,2026-12-07T18:28:13+00:00,59.82,minor,Portals & Reporting,True
+worldpay,mkvj9tx4f8rl,2026-12-08T14:55:27.014000+00:00,291.36,minor,Portals & Reporting,True
+worldpay,9y7pbj2v2d9z,2026-12-09T22:07:31.662000+00:00,104.02,minor,Authorization & Payments,True
+worldpay,3y6f7jkyl752,2026-12-11T20:59:19.835000+00:00,116.01,none,Authorization & Payments,True
+worldpay,xpnm3dxddh43,2026-12-12T06:32:56.112000+00:00,55.57,minor,Authorization & Payments,True
+worldpay,jdd6qj692c07,2026-12-13T02:30:35.627000+00:00,244.74,minor,Authorization & Payments,True
+worldpay,q8mjb8jvtb2n,2026-12-13T07:37:48.197000+00:00,40.43,minor,Authorization & Payments,True
+worldpay,hfty5tb7jkll,2026-12-15T18:13:32.477000+00:00,48.93,minor,Portals & Reporting,True
+worldpay,s3nznb98ff3w,2026-12-16T14:55:52.730000+00:00,250.96,minor,Portals & Reporting,True
+worldpay,ssrbzy0d1l8j,2026-12-16T19:13:29.055000+00:00,560.72,minor,Authorization & Payments,True
+worldpay,nwpl35l2yj5w,2026-12-17T04:38:42.147000+00:00,95.79,minor,Authorization & Payments,True
+worldpay,969gfzdmfz2t,2026-12-17T16:57:19.183000+00:00,-57.32,none,,True
