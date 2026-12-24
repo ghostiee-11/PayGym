@@ -12,6 +12,9 @@ dependencies = [
     "pyyaml>=6",
 ]
 
+[project.scripts]
+paygym = "paygym.cli:main"
+
 [project.optional-dependencies]
 gym = [
     "gymnasium>=1.0",

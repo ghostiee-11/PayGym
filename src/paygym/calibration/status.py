@@ -204,21 +204,11 @@ def regime_params(fitd: dict[str, Any], provider: str = "juspay") -> dict[str, A
     }
 
 
-if __name__ == "__main__":
-    import sys
-
-    import yaml
-
-    raw = Path("data/raw/status")
-    if "--fetch" in sys.argv:
-        fetch(raw)
-    rows = parse_all(raw)
-    write_table(rows, Path("data/processed/outages.csv"))
+def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
     fitd = fit_durations(rows)
-    out = {
+    return {
         "source": "Public status pages: " + ", ".join(u for _, u in FEEDS.values()),
         "dropped_zero_duration": sum(1 for r in rows if r["production"] and not r["duration_min"]),
         "durations": fitd,
         "simulator": regime_params(fitd),
     }
-    Path(sys.argv[1]).write_text(yaml.safe_dump(out, sort_keys=False))

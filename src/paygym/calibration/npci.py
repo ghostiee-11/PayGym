@@ -219,13 +219,3 @@ def params(tables: list[MonthTable], fit_months: set[str], top_n: int = 20) -> d
             for f in fits
         ],
     }
-
-
-if __name__ == "__main__":
-    import sys
-
-    import yaml
-
-    ts = load_all(Path("data/raw/npci"), Path("data/npci_manifest.csv"))
-    out = params(ts, {t.month for t in ts if t.month <= "2025-12"})
-    Path(sys.argv[1]).write_text(yaml.safe_dump(out, sort_keys=False))
