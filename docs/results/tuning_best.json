@@ -1,0 +1,40 @@
+{
+ "static_priority": {},
+ "sr_window": {
+  "bucket_size": 100,
+  "max_buckets": 10,
+  "hedging": 0.01
+ },
+ "eps_greedy": {
+  "eps": 0.01
+ },
+ "sw_ucb": {
+  "window_s": 300.0,
+  "xi": 0.3
+ },
+ "d_ts": {
+  "gamma": 0.999,
+  "uniform_mix": 0.0
+ },
+ "pooled_ts": {
+  "gamma": 0.995,
+  "prior": 80.0
+ },
+ "d_ts_bocpd": {
+  "gamma": 0.999,
+  "threshold": 0.5,
+  "uniform_mix": 0.02
+ },
+ "lin_ucb": {
+  "gamma": 0.995,
+  "alpha": 0.25
+ },
+ "lin_ts": {
+  "gamma": 0.98,
+  "v": 0.1
+ },
+ "gbt_greedy": {
+  "retrain_s": 15.0,
+  "window_s": 1200.0
+ }
+}
