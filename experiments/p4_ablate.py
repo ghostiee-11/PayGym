@@ -89,8 +89,8 @@ def report(rows: list[dict]) -> None:
     w_ind = np.mean([diff("no_crn", s, a, b)[1] for s in SCENARIOS for a, b in HEADLINES])
     lines.append(
         f"\nMean half-width of the paired intervals above: {w_crn:.3f} pp with CRN, "
-        f"{w_ind:.3f} pp with independent draws ({w_ind / w_crn:.1f}x, so about "
-        f"{(w_ind / w_crn) ** 2:.0f}x the seeds for the same precision).\n"
+        f"{w_ind:.3f} pp with independent draws ({w_ind / w_crn:.2f}x, so about "
+        f"{(w_ind / w_crn) ** 2:.1f}x the seeds for the same precision).\n"
     )
     Path("docs/results/ablations.md").write_text("\n".join(lines))
     print("\n".join(lines))
