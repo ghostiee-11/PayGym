@@ -1,0 +1,22 @@
+[project]
+name = "paygym"
+version = "0.0.1"
+description = "Non-stationary payment-routing simulator and off-policy evaluation benchmark"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4",
+    "pyright>=1.1.400",
+    "pytest>=8",
+    "hypothesis>=6",
+    "ruff>=0.9",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
