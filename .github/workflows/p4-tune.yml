@@ -1,0 +1,107 @@
+name: p4-tune
+
+# Manual run: equal tuning budget. Tune each (policy, scenario) on tuning seeds, select the
+# best configuration per policy, test tuned against default on fresh seeds, then report.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tune: ${{ steps.m.outputs.tune }}
+      test: ${{ steps.m.outputs.test }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - id: m
+        run: |
+          echo "tune=$(uv run --locked python experiments/p4_tune.py matrix tune)" >> "$GITHUB_OUTPUT"
+          echo "test=$(uv run --locked python experiments/p4_tune.py matrix test)" >> "$GITHUB_OUTPUT"
+
+  tune:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.tune) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - env:
+          JOB: ${{ matrix.job }}
+        run: uv run --locked --extra gbt python experiments/p4_tune.py tune "${JOB%%:*}" "${JOB##*:}" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tune-${{ strategy.job-index }}
+          path: out/*.json
+
+  select:
+    needs: tune
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: tuned
+      - run: uv run --locked python experiments/p4_tune.py select tuned docs/results/tuning_best.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: best
+          path: docs/results/tuning_best.json
+
+  test:
+    needs: [plan, select]
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.test) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: best
+          path: docs/results
+      - env:
+          JOB: ${{ matrix.job }}
+        run: uv run --locked --extra gbt python experiments/p4_tune.py test "${JOB%%:*}" "${JOB##*:}" docs/results/tuning_best.json out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-${{ strategy.job-index }}
+          path: out/*.json
+
+  report:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: best
+          path: docs/results
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-*
+          path: tested
+      - run: uv run --locked python experiments/p4_tune.py report tested && cat docs/results/tuning.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tuning
+          path: |
+            docs/results/tuning.md
+            docs/results/tuning_best.json
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw
+          path: tested
