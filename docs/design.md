@@ -67,28 +67,38 @@ Steps 1 and 2 do not depend on `g`, so routing cannot change them. Under common 
 
 ```python
 @dataclass(frozen=True)
-class ContextBatch:          # n transactions decided in one bucket
-    ts: np.ndarray           # float64[n] event time
-    txn_id: np.ndarray       # int64[n]
-    order_id: np.ndarray     # int64[n]
-    attempt_no: np.ndarray   # int8[n]
-    issuer: np.ndarray       # int16[n]
-    method: np.ndarray       # int8[n]
-    amount: np.ndarray       # float64[n]
-    eligible: np.ndarray     # bool[n, G]
+class ContextBatch:  # n transactions decided in one bucket
+    ts: np.ndarray  # float64[n] event time
+    txn_id: np.ndarray  # int64[n]
+    order_id: np.ndarray  # int64[n]
+    attempt_no: np.ndarray  # int8[n]
+    issuer: np.ndarray  # int16[n]
+    method: np.ndarray  # int8[n]
+    amount: np.ndarray  # float64[n]
+    eligible: np.ndarray  # bool[n, G]
+
 
 @dataclass(frozen=True)
 class Decision:
-    action: np.ndarray       # int16[n], eligible[i, action[i]] must be True
-    propensity: np.ndarray   # float64[n, G], rows sum to 1, zero where ineligible
+    action: np.ndarray  # int16[n], eligible[i, action[i]] must be True
+    propensity: np.ndarray  # float64[n, G], rows sum to 1, zero where ineligible
     propensity_se: np.ndarray | None  # float64[n, G] for Monte Carlo propensities (D-24)
 
+
 @dataclass(frozen=True)
-class FeedbackBatch:         # outcomes that matured since the last call
-    txn_id, action, outcome, failure_code, latency_ms, ts, matured_ts
+class FeedbackBatch:  # outcomes that matured since the last call
+    txn_id: np.ndarray  # int64[k]
+    action: np.ndarray  # int16[k]
+    outcome: np.ndarray  # bool[k]
+    failure_code: np.ndarray  # int8[k], FailureCode values
+    latency_ms: np.ndarray  # float64[k]
+    ts: np.ndarray  # float64[k] decision time
+    matured_ts: np.ndarray  # float64[k]
+
 
 class Policy(Protocol):
     name: str
+
     def reset(self, seed: np.random.SeedSequence, n_gateways: int) -> None: ...
     def act(self, ctx: ContextBatch) -> Decision: ...
     def update(self, fb: FeedbackBatch) -> None: ...
