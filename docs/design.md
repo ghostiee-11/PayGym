@@ -139,4 +139,4 @@ Each is reported per seed and aggregated with a 95% CI. Comparisons use paired p
 
 ## 10. Attempt log
 
-Parquet, schema `v1`, partitioned by `scenario/run_id` (D-38). Columns: `run_id, bucket, ts, txn_id, order_id, attempt_no, issuer, method, amount, action, propensity (chosen action), propensity_vec (list), eligible_mask (list), outcome, failure_code, latency_ms, fee, matured_ts`. The same seed must give a byte-identical file.
+Parquet, schema `v1`, partitioned as `scenario=<id>/run=<seed>` (D-38). `attempts.parquet` columns: `run_id, bucket, ts, txn_id, order_id, attempt_no, issuer, method, amount, action, propensity (chosen action), outcome, failure_code, latency_ms, fee, matured_ts`, plus `propensity_vec` and `eligible_mask` when G is 32 or less (D-41a). `ground_truth.parquet` holds per-bucket `season, gw_offset, gw_state, issuer_fail, load_tps`; `ground_truth_attempts.parquet` holds per-attempt `gt_p_success` and `gt_p_best` (D-41). The same seed must give byte-identical files.

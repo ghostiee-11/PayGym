@@ -87,7 +87,8 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-38 | Attempt log in **Parquet** (schema v1), partitioned by scenario/run | Columnar, compact, readable by every tool | CSV (slow, untyped); a database (needless setup) |
 | D-39 | DuckDB for analysis, Narwhals in the report code | Zero-setup SQL; Narwhals runs on pandas or Polars and builds on the user's OSS work | A pandas-only lock-in |
 | D-40 | **No Kafka in the core**; Redpanda only in the optional streaming demo | Keeps the install light; the demo still shows production shape | Kafka as a required dependency |
-| D-41 | Ground truth stored per (bucket, gateway, cell), not per transaction | Fits in memory at 200 gateways | Per-transaction vectors (too much memory) |
+| D-41 | Ground truth is stored as the logit's time-varying factors per bucket (gateway offset, issuer failure, seasonality, load) plus expected success per attempt; any (transaction, gateway) probability is recomputed from them. Revised 2026-12-24 | Per (bucket, gateway, cell) storage would be about 480M values at 200 gateways; the factors are exact and small | Per-transaction vectors; per-cell tables |
+| D-41a | `propensity_vec` and `eligible_mask` are logged only when G is 32 or less; the chosen action's propensity is always logged | IPS and DR need only the logged action's propensity; full vectors cost n x G | Always logging vectors |
 
 ## OSS, docs and launch
 | ID | Decision | Why | Rejected |
