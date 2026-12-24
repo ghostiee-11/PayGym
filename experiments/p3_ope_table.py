@@ -43,6 +43,7 @@ LOGGERS = {
     "d_ts": DiscountedTS,
     "d_ts_mix": lambda: DiscountedTS(uniform_mix=0.05),  # D-24a: exploration floor
 }
+INTERFERENCE = {"ipl_surge-v1"}  # capacity binds under the targets: OPE's no-interference fails
 ORDER = ["ips", "clipped_ips", "snips", "dm", "dr", "switch_dr", "dr_shrinkage"]
 
 
@@ -82,12 +83,20 @@ def write_md(rows: list[dict]) -> None:
         "each target's rollout on the same seed. Wrong propensities multiply the logged ones by "
         "a log-normal factor (sigma 0.5). Errors are in percentage points of first-attempt "
         "success. Reduced traffic (50 tps base) and 0.5 s buckets.\n",
-        table(rows, "All scenarios"),
+        table(
+            [r for r in rows if r["scenario"] not in INTERFERENCE],
+            f"All scenarios except {', '.join(sorted(INTERFERENCE))}",
+        ),
+        "IPL is left out of the pooled tables: its targets overload low-capacity backups, so "
+        "each transaction's outcome depends on where the others went. Importance weighting "
+        "assumes it does not (no interference), so every estimator misses the collapse; see "
+        "the ipl_surge-v1 section.\n",
     ]
     for log in dict.fromkeys(r["logging"] for r in rows):
-        sub = [r for r in rows if r["logging"] == log]
-        miss = np.mean([r["unsupported"] for r in sub if r["unsupported"] is not None])
-        md.append(table(sub, f"Logging policy {log} (target mass without support {miss:.1%})"))
+        sub = [r for r in rows if r["logging"] == log and r["scenario"] not in INTERFERENCE]
+        miss = [r["unsupported"] for r in sub if r.get("unsupported") is not None]
+        note = f" (target mass without support {np.mean(miss):.1%})" if miss else ""
+        md.append(table(sub, f"Logging policy {log}{note}"))
     for scen in dict.fromkeys(r["scenario"] for r in rows):
         md.append(table([r for r in rows if r["scenario"] == scen], scen))
     Path("docs/ope_validation.md").write_text("\n".join(md))
