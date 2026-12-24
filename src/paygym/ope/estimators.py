@@ -11,6 +11,7 @@ Definitions follow the Open Bandit Pipeline (Saito et al. 2021) without position
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -64,12 +65,22 @@ def ess(w: F) -> float:
     return float(w.sum() ** 2 / (w @ w)) if (w @ w) > 0 else 0.0
 
 
-def default_threshold(w: F) -> float:
-    """99th percentile of the positive weights: the clip, switch and shrinkage scale used
-    when none is given. A fixed threshold would be wrong by orders of magnitude depending
-    on how much the logger explored."""
-    pos = w[w > 0]
-    return float(np.quantile(pos, 0.99)) if len(pos) else 1.0
+def tune(fb: Feedback, family: Callable[[float], F], unbiased: F) -> float:
+    """Threshold minimising estimated MSE: the plug-in squared bias against the unbiased
+    estimator plus the variance of the mean (Su et al. 2020). Candidates are quantiles of the
+    positive weights; the largest one means no clipping, so it is always available. A fixed
+    percentile failed when under 1% of the weights carried a large share of the value (D-27e).
+    """
+    pos = fb.weight[fb.weight > 0]
+    if not len(pos):
+        return 1.0
+    base, n = float(unbiased.mean()), len(unbiased)
+
+    def mse(c: float) -> float:
+        t = family(c)
+        return float((t.mean() - base) ** 2 + t.var() / n)
+
+    return min(np.unique(np.quantile(pos, np.linspace(0.5, 1.0, 21))).tolist(), key=mse)
 
 
 def ips(fb: Feedback) -> F:
@@ -77,8 +88,10 @@ def ips(fb: Feedback) -> F:
 
 
 def clipped_ips(fb: Feedback, clip: float | None = None) -> F:
-    w = fb.weight
-    return np.minimum(w, clip or default_threshold(w)) * fb.reward
+    def f(c: float) -> F:
+        return np.minimum(fb.weight, c) * fb.reward
+
+    return f(clip or tune(fb, f, ips(fb)))
 
 
 def snips_parts(fb: Feedback) -> tuple[F, F]:
@@ -102,16 +115,22 @@ def dr(fb: Feedback) -> F:
 
 def switch_dr(fb: Feedback, tau: float | None = None) -> F:
     """Wang, Agarwal and Dudik (2017): the DR correction only where the weight is at most tau."""
-    w = fb.weight
-    tau = tau or default_threshold(w)
-    return dm(fb) + np.where(w <= tau, w, 0.0) * _residual(fb)
+    w, base, res = fb.weight, dm(fb), _residual(fb)
+
+    def f(t: float) -> F:
+        return base + np.where(w <= t, w, 0.0) * res
+
+    return f(tau or tune(fb, f, base + w * res))
 
 
 def dr_shrinkage(fb: Feedback, lam: float | None = None) -> F:
     """Su et al. (2020), DR with optimistic shrinkage: w becomes lam w / (w^2 + lam)."""
-    w = fb.weight
-    lam = lam or default_threshold(w) ** 2
-    return dm(fb) + lam * w / (w * w + lam) * _residual(fb)
+    w, base, res = fb.weight, dm(fb), _residual(fb)
+
+    def f(c: float) -> F:  # c is on the weight scale; lam = c^2
+        return base + c * c * w / (w * w + c * c) * res
+
+    return f(lam**0.5 if lam else tune(fb, f, base + w * res))
 
 
 ESTIMATORS = {
