@@ -16,3 +16,7 @@ tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "s
 
 [dev-dependencies]
 criterion = "0.8.2"
+
+[[bench]]
+name = "route"
+harness = false
