@@ -11,6 +11,7 @@ FROZEN = {
     "herding-v1": "355d54294c186050",
     "ipl_surge-v1": "43a287de31e38ab7",
     "issuer_outage-v1": "8ecd5967dd01170f",
+    "sensitivity-v1": "ea2afac40fb0f88c",
     "slow_drift-v1": "596e516c361e0333",
     "upi_api_surge-v1": "e159f13b54aa531a",
 }

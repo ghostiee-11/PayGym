@@ -1,0 +1,5 @@
+# Base world for the P4 sensitivity sweep: gateway 0, the best, drops 2 logits for 300 s
+# from 600 s, then recovers. experiments/p4_sweep.py varies one parameter at a time from here.
+horizon_s: 1800.0
+events:
+  - {kind: gateway_offset, gateway: 0, points: [[600.0, -2.0], [900.0, -2.0]]}
