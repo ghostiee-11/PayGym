@@ -32,3 +32,15 @@ def test_regime_offsets_down_is_minus_inf():
     s = np.array([[HEALTHY, DEGRADED, DOWN]], dtype=np.int8)
     off = regime_offsets(s, np.array([-1.0, -2.0, -3.0]))
     assert off[0, 0] == 0 and off[0, 1] == -2.0 and off[0, 2] == -np.inf
+
+
+def test_lognormal_holding_keeps_mean_and_stationary_law():
+    # Same rates as above, degraded holding lognormal sigma 1.8: mean 20 s, median 20*e^-1.62.
+    rates = np.array([[0, 0.01, 0], [0.05, 0, 0], [0, 0, 0]])
+    sig = np.array([0.0, 1.8, 0.0])
+    path = ctmc_path(rates, 10_000_000, 0.1, np.random.default_rng(2), hold_sigma=sig)
+    assert abs((path == HEALTHY).mean() - 5 / 6) < 0.02
+    edges = np.flatnonzero(np.diff(np.r_[0, (path == DEGRADED).astype(np.int8), 0]))
+    runs = (edges[1::2] - edges[::2]) * 0.1
+    assert abs(runs.mean() - 20) < 3
+    assert 3 < np.median(runs) < 5.5

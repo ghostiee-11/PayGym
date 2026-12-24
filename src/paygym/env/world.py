@@ -57,6 +57,7 @@ class World:
     start_hour: float
     # Gateway regimes and drift.
     gw_rates: F  # (3, 3) per second
+    gw_hold_sigma: F  # (3,) lognormal holding-time sigma per regime state, 0 = exponential
     degraded_offset: F  # (G,)
     drift_theta: float
     drift_sigma: float
@@ -150,6 +151,7 @@ class World:
             season_coef=_vec(cfg.get("seasonality", [0, 0, 0, 0]), 4),
             start_hour=float(cfg.get("start_hour", 19.0)),
             gw_rates=q,
+            gw_hold_sigma=_vec(gw.get("regime_hold_sigma", 0.0), 3),
             degraded_offset=_vec(gw.get("degraded_offset", -1.5), n_g),
             drift_theta=float(gw.get("drift", {}).get("theta", 1e-3)),
             drift_sigma=float(gw.get("drift", {}).get("sigma", 0.0)),
@@ -210,7 +212,12 @@ def _ramp(world: World, points: list[list[float]]) -> tuple[int, int, F]:
 def sample_paths(world: World, streams: dict[str, np.random.Generator]) -> Paths:
     t_n, g_n, i_n = world.n_buckets, world.n_gateways, world.n_issuers
     gw_state = np.stack(
-        [ctmc_path(world.gw_rates, t_n, world.bucket_s, streams["regimes"]) for _ in range(g_n)],
+        [
+            ctmc_path(
+                world.gw_rates, t_n, world.bucket_s, streams["regimes"], 0, world.gw_hold_sigma
+            )
+            for _ in range(g_n)
+        ],
         axis=1,
     )
     up_down, down_up = world.issuer_rates
