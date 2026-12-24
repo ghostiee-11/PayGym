@@ -68,6 +68,10 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-27 | OPE refuses zero-propensity logs | Silent wrong answers are worse than a loud error | Imputing propensities |
 | D-27a | After refusing, diagnose identifiable cells, offer a labelled DM-only estimate, and plan the exploration needed (`paygym ope plan`) | Most production routers are greedy, so refusing alone would make BYOL useless for its main audience | Refusing and stopping there |
 | D-27b | Policy comparisons use paired per-seed difference CIs, not CI overlap | CRN makes runs paired; overlap tests throw away that variance reduction and miss real differences | "Non-overlapping CIs" as the test |
+| D-27c | The OPE estimand is the expected first-attempt success rate of the target policy | Retries depend on the merchant's retry rules, not the router; the first attempt is what the routing choice controls | Order-level success (mixes retry policy into the estimate) |
+| D-27d | Reward model for DM and DR: per (issuer, method, gateway) cell means, shrunk to the gateway mean with prior weight 20, 2-fold cross-fitted | Simple, fast, no new dependency; cross-fitting keeps DR's bias term honest | GBT reward model (slower, adds LightGBM to the core install) |
+| D-27e | Clipping and switching thresholds default to the 99th percentile of positive importance weights | A fixed clip of 10 was wrong across logs with very different weight scales | A fixed threshold |
+| D-27f | The exploration plan takes an explicit `--gap` (assumed per-arm success gap) to price exploration | With no gap, exploration cost on a log of the logger's own arms is zero, which reads as free | Inferring the gap from the log (circular) |
 | D-28 | BOCPD vs CUSUM vs Page-Hinkley vs SR-window | Shows a Bayesian method against the industry default at equal false-alarm rates | A single detector |
 | D-29 | Sensitivity analysis with Kendall's τ on rankings | Shows conclusions are robust, not tuned to one parameter set | A single parameter setting |
 
