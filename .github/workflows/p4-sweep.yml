@@ -1,0 +1,57 @@
+name: p4-sweep
+
+# Manual run: sensitivity sweep, one job per grid point, then merge.
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: seeds per grid point
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      points: ${{ steps.p.outputs.points }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - id: p
+        run: echo "points=$(uv run --locked python experiments/p4_sweep.py points)" >> "$GITHUB_OUTPUT"
+
+  shard:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        point: ${{ fromJSON(needs.plan.outputs.points) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - env:
+          POINT: ${{ matrix.point }}
+        run: uv run --locked --extra gbt python experiments/p4_sweep.py "${POINT%%:*}" "${POINT##*:}" ${{ inputs.seeds }} out/shard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sweep-${{ strategy.job-index }}
+          path: out/shard/*.json
+
+  merge:
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+      - run: uv run --locked python experiments/p4_sweep.py merge shards && cat docs/results/sensitivity.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sensitivity
+          path: docs/results/sensitivity*
