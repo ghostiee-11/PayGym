@@ -1,0 +1,7 @@
+# Gateway 5 is onboarded at 600 s with no history and is the best gateway from then on
+# (gateway-leg SR 99.8%). Every (issuer x method) cell starts cold for it at once.
+horizon_s: 1800.0
+gateways:
+  base_sr: [0.99, 0.985, 0.98, 0.975, 0.97, 0.998]
+events:
+  - {kind: eligibility, gateway: 5, value: false, start: 0.0, end: 600.0}

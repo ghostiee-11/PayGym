@@ -1,0 +1,5 @@
+# Gateway 0, the best, can carry 60% of base traffic; past that its success falls with load
+# (capacity factor exp(-kappa (rho - 1))). Sending everything to the best gateway overloads it.
+horizon_s: 1800.0
+gateways:
+  capacity_tps: [300.0, 1.0e9, 1.0e9, 1.0e9, 1.0e9, 1.0e9]

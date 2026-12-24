@@ -5,8 +5,10 @@ from paygym.scenarios.solve import static_sr_excl_user
 
 # Bump the scenario version, never this table, when a resolved config changes.
 FROZEN = {
+    "cold_start-v1": "cde67bbcda98220b",
     "fee_change-v1": "b59cd80b049852a6",
     "flapping-v1": "c8ee18f23ca09307",
+    "herding-v1": "355d54294c186050",
     "ipl_surge-v1": "43a287de31e38ab7",
     "issuer_outage-v1": "8ecd5967dd01170f",
     "slow_drift-v1": "596e516c361e0333",
