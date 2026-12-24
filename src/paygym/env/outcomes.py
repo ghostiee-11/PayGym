@@ -76,12 +76,13 @@ def timeout_prob(world: World) -> F:
 
 
 def gateway_logit(
-    world: World, season: float, gw_offset: F, issuer: I64, method: I64, amount: F
+    world: World, season: float | F, gw_offset: F, issuer: I64, method: I64, amount: F
 ) -> F:
     """Logit of the gateway-leg success for every (transaction, gateway), shape (n, G)."""
     ab = np.searchsorted(world.amount_edges, amount)
     row = world.b_issuer[issuer] + world.b_method[method] + world.amount_effect[ab] + season
-    return world.b_g[None, :] + world.b_int[:, issuer].T + row[:, None] + gw_offset[None, :]
+    # season may be per row (n,) and gw_offset per row (n, G), for offline evaluation.
+    return world.b_g[None, :] + world.b_int[:, issuer].T + row[:, None] + np.atleast_2d(gw_offset)
 
 
 @dataclass
