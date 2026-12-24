@@ -1,0 +1,22 @@
+# Private planning notes
+plans/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+
+# Rust
+target/
+
+# Data (raw downloads are re-fetchable, see data/SOURCES.md)
+data/raw/
+
+# OS
+.DS_Store
