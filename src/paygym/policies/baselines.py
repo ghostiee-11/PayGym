@@ -52,3 +52,27 @@ class StaticPriority:
 
     def update(self, fb: FeedbackBatch) -> None:
         pass
+
+
+class FixedPolicy:
+    """A fixed stochastic policy from a target spec (paygym.ope.models.target_probs), so an
+    OPE target can also be rolled out for its true value. Propensities are exact."""
+
+    def __init__(self, spec: dict) -> None:
+        self.spec = spec
+        self.name = f"fixed_{spec['type']}"
+        self.rng = np.random.default_rng(0)
+
+    def reset(self, seed: np.random.SeedSequence, n_gateways: int) -> None:
+        self.rng = np.random.default_rng(seed)
+
+    def act(self, ctx: ContextBatch) -> Decision:
+        from paygym.ope.models import target_probs
+
+        prop = target_probs(self.spec, ctx.eligible)
+        u = self.rng.random(len(ctx))[:, None]
+        action = (u >= prop.cumsum(axis=1)).sum(axis=1).clip(0, prop.shape[1] - 1)
+        return Decision(action.astype(np.int64), prop)
+
+    def update(self, fb: FeedbackBatch) -> None:
+        pass
