@@ -36,5 +36,7 @@
 - Run: GitHub Actions workflow `p2-ipl`, one job per seed, merged with `experiments/p2_ipl.py merge`.
 - Exit criterion met: D-TS beats static priority on SR excluding user failures by 0.742 pp [0.736, 0.749], paired over 20 seeds.
 - D-TS against epsilon-greedy (paired): SR excluding user failures -0.0003 pp [-0.0005, -0.0001], SR during degradation +0.39 pp [0.31, 0.48], regret +0.036 pp [0.013, 0.059]. The two are tied overall; D-TS is better while gateways are degraded.
-- SR-window and SW-UCB lose to static priority; most of their regret comes in the 1100 to 1500 s surge. Likely cause, not yet checked: both shift load to the 1250 tps backup gateways and hit the capacity penalty (herding).
+- SR-window and SW-UCB lose to static priority; most of their regret comes in the 1100 to 1500 s surge. Herding check (`experiments/p2_herding.py`, seed 0, figure `herding_ipl.png`): it is oscillating herding, not sustained overload. Both swing traffic in bursts between backups, so mean backup utilisation in the surge stays near 0.3 to 0.6 but short spikes go past capacity: their mean capacity factor on the backups is 0.965 to 0.98, against 0.987 to 1.0 for D-TS. They also keep 63% (SR-window) and 46% (SW-UCB) of traffic on the degraded primary G0, against 11% for D-TS. D-TS drains G0 and fills G1 and G2 smoothly to about capacity.
+
+![herding](herding_ipl.png)
 - Regret against the static best is larger than against the oracle because the static best ignores the capacity penalty, so it is optimistic under load.
