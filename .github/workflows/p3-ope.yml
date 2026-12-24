@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         scenario: [ipl_surge-v1, issuer_outage-v1, slow_drift-v1, fee_change-v1, flapping-v1, upi_api_surge-v1]
-        logger: [uniform, eps_greedy, d_ts]
+        logger: [uniform, eps_greedy, d_ts, d_ts_mix]
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
