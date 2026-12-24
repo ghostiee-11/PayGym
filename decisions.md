@@ -62,7 +62,7 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-21 | Discounted TS + BOCPD-gated hybrid as the headline policy | Combines non-stationary learning with explicit change detection, which is the IPL story | Deep RL (overkill and unstable for this problem) |
 | D-22 | Hierarchical-pooled TS for sparse cells | Cold-start gateways and rare issuers are common in practice | Flat per-cell priors |
 | D-23 | GBT greedy policy (LightGBM) as a Doppler-style baseline | Razorpay publicly uses gradient-boosted trees, so this mirrors industry | Skipping supervised baselines |
-| D-24 | TS propensity estimated by Monte Carlo, with its SE | No closed form exists; reporting the SE keeps the OPE honest | Pretending TS propensities are exact |
+| D-24 | TS draws a fixed set of posterior samples per (cell, eligibility) group each bucket; each transaction routes by one of them at random, so its propensity is exactly that group's sample share, with no error. Posteriors with both Beta parameters above 10 are sampled as Normals. Revised 2026-12-24 | Exact propensities keep IPS and DR unbiased, and it is faster than per-transaction draws plus a separate Monte Carlo estimate | Monte Carlo propensities with a standard error (approximate, needed a floor to stay positive) |
 | D-25 | Seven OPE estimators, including Switch-DR and DR-shrinkage | Covers the bias-variance range researchers compare | IPS only |
 | D-26 | Validate OPE on the Open Bandit Dataset first | Matching known numbers on real data before trusting the synthetic results | Synthetic-only validation |
 | D-27 | OPE refuses zero-propensity logs | Silent wrong answers are worse than a loud error | Imputing propensities |

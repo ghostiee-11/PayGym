@@ -1,0 +1,67 @@
+import math
+
+import numpy as np
+import pytest
+
+from paygym.core.types import ContextBatch, FeedbackBatch
+from paygym.env.engine import run
+from paygym.env.world import World
+from paygym.policies.bandits import (
+    UCB1,
+    DiscountedTS,
+    DiscountedUCB,
+    EpsilonGreedy,
+    SlidingWindowUCB,
+)
+from paygym.policies.sr_window import SRWindow
+
+POLICIES = [EpsilonGreedy, UCB1, DiscountedUCB, SlidingWindowUCB, DiscountedTS, SRWindow]
+
+
+@pytest.mark.parametrize("cls", POLICIES, ids=lambda c: c.name)
+def test_converges_to_best_arm_on_stationary_two_arm_world(tiny, cls):
+    tiny.update(horizon_s=120.0)
+    tiny["gateways"].update(n=2, base_sr=[0.95, 0.80])
+    tiny["issuers"] = {"n": 1, "bd": 0.0, "td": 0.0}
+    tiny["methods"] = {"weights": [0, 1, 0, 0, 0]}
+    log = run(World.from_config(tiny), cls(), seed=1).log
+    late = log["ts"] > 90
+    assert (log["action"][late] == 0).mean() > 0.85  # every decision passed validate_decision
+
+
+def test_ucb1_regret_below_auer_bound():
+    p = np.array([0.9, 0.8, 0.5])
+    t_n, regrets = 3000, []
+    for seed in range(5):
+        pol, rng = UCB1(), np.random.default_rng(seed)
+        pol.reset(np.random.SeedSequence(seed), 3)
+        reg = 0.0
+        for t in range(t_n):
+            one = np.array([t])
+            ctx = ContextBatch(
+                np.array([float(t)]), one, one, one * 0 + 1, one * 0, one * 0 + 1,
+                np.array([1.0]), np.ones((1, 3), bool),
+            )  # fmt: skip
+            a = int(pol.act(ctx).action[0])
+            r = rng.random() < p[a]
+            ts = np.array([float(t)])
+            pol.update(FeedbackBatch(one, np.array([a]), np.array([r]), one * 0, ts, ts, ts))
+            reg += p.max() - p[a]
+        regrets.append(reg)
+    gaps = p.max() - p[p < p.max()]
+    bound = sum(8 * math.log(t_n) / d + (1 + math.pi**2 / 3) * d for d in gaps)
+    assert np.mean(regrets) < bound
+
+
+def test_ts_propensities_are_exact_sample_shares(tiny):
+    pol = DiscountedTS()
+    pol.reset(np.random.SeedSequence(0), 3)
+    n = 50
+    ctx = ContextBatch(
+        np.zeros(n), np.arange(n), np.arange(n), np.ones(n, np.int64), np.zeros(n, np.int64),
+        np.ones(n, np.int64), np.ones(n), np.ones((n, 3), bool),
+    )  # fmt: skip
+    d = pol.act(ctx)
+    assert ((d.propensity * pol.draws) % 1 == 0).all()  # shares of the group's samples
+    assert np.allclose(d.propensity.sum(axis=1), 1.0)
+    assert (d.propensity[np.arange(n), d.action] > 0).all()
