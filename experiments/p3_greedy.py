@@ -3,6 +3,7 @@ much exploration DR needs, against `paygym ope plan`'s prediction.
 
     uv run python experiments/p3_greedy.py [seeds] [scenario ...]
     uv run python experiments/p3_greedy.py merge <dir with */greedy.json>
+    uv run python experiments/p3_greedy.py replan <dir with */greedy.json>  (plan rows only)
 
 For each scenario and seed: log epsilon-greedy routers with eps in EPS (eps 0 is the greedy
 router, propensity 1), score DM and DR against each target's true value, and record the
@@ -37,6 +38,11 @@ def study(scen: str, seeds: range) -> list[dict]:
         for r in validate(scen, EpsilonGreedy(eps), TARGETS, seeds, ov):
             if r["estimator"] in ("dm", "dr", "snips"):
                 rows.append({**r, "eps": eps})
+    return rows + plan_rows(scen, seeds)
+
+
+def plan_rows(scen: str, seeds) -> list[dict]:
+    ov, rows = OVERRIDES[scen], []
     for seed in seeds:  # the plan sees only the greedy log of this seed
         d0 = from_run(run(scenarios.make(scen, **ov), EpsilonGreedy(0.0), seed))
         for t in TARGETS:
@@ -98,6 +104,13 @@ def write_md(rows: list[dict]) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["replan"]:
+        for f in sorted(Path(sys.argv[2]).glob("*/greedy.json")):
+            rows = [r for r in json.loads(f.read_text()) if r["estimator"] != "plan"]
+            scen, seeds = rows[0]["scenario"], sorted({r["seed"] for r in rows})
+            f.write_text(json.dumps(rows + plan_rows(scen, seeds), default=float))
+            print(scen, "replanned", flush=True)
+        sys.exit()
     if sys.argv[1:2] == ["merge"]:
         files = sorted(Path(sys.argv[2]).glob("*/greedy.json"))
         write_md([r for f in files for r in json.loads(f.read_text())])
