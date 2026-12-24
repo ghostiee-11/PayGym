@@ -8,14 +8,20 @@ from paygym.env.engine import run
 from paygym.env.world import World
 from paygym.policies.bandits import (
     UCB1,
+    BOCPDGatedTS,
     DiscountedTS,
     DiscountedUCB,
     EpsilonGreedy,
+    PooledTS,
     SlidingWindowUCB,
 )
+from paygym.policies.contextual import LinTS, LinUCB
 from paygym.policies.sr_window import SRWindow
 
-POLICIES = [EpsilonGreedy, UCB1, DiscountedUCB, SlidingWindowUCB, DiscountedTS, SRWindow]
+POLICIES = [
+    EpsilonGreedy, UCB1, DiscountedUCB, SlidingWindowUCB, DiscountedTS, SRWindow, PooledTS,
+    BOCPDGatedTS, LinUCB, LinTS,
+]  # fmt: skip
 
 
 @pytest.mark.parametrize("cls", POLICIES, ids=lambda c: c.name)
@@ -116,3 +122,17 @@ def test_pooled_ts_learns_a_new_gateway_faster_than_flat_ts(seed):
         return (r.gt["gt_p_best"][i] - r.gt["gt_p_success"][i]).mean()
 
     assert regret(PooledTS()) < 0.85 * regret(DiscountedTS())
+
+
+def test_lin_ts_propensities_match_frequencies():
+    pol = LinTS(draws=32)
+    pol.reset(np.random.SeedSequence(0), 3)
+    n = 30_000
+    ctx = ContextBatch(
+        np.zeros(n), np.arange(n), np.arange(n), np.ones(n, np.int64), np.zeros(n, np.int64),
+        np.zeros(n, np.int64), np.ones(n), np.ones((n, 3), bool),
+    )  # fmt: skip
+    d = pol.act(ctx)  # empty model: draws spread over all three gateways
+    assert np.allclose(d.propensity.sum(axis=1), 1.0)
+    freq = np.bincount(d.action, minlength=3) / n
+    assert np.allclose(freq, d.propensity.mean(axis=0), atol=0.01)
