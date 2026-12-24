@@ -18,6 +18,7 @@ import numpy as np
 
 from paygym import scenarios as registry
 from paygym.env.engine import Policy, run
+from paygym.env.world import World
 from paygym.metrics import first_attempt_curve, summarize
 from paygym.policies.oracle import Oracle
 
@@ -38,14 +39,32 @@ def mean_ci(x: Sequence[float] | np.ndarray) -> tuple[float, float, float]:
     return m, m - h, m + h
 
 
+BYTES_PER_ATTEMPT = 200  # measured 160 peak per worker (IPL, 8.6M attempts), plus margin
+MEMORY_SHARE = 0.4  # of physical RAM for all workers together
+
+
+def expected_attempts(world: World) -> float:
+    t = np.linspace(0.0, world.horizon_s, 2001)
+    mult = np.interp(t, world.surge[:, 0], world.surge[:, 1])
+    area = float(((mult[1:] + mult[:-1]) / 2 * np.diff(t)).sum())
+    return world.base_tps * area * (1 + world.retry_prob * 0.1)
+
+
+def safe_workers(worlds: list[World]) -> int:
+    """Workers that fit in MEMORY_SHARE of RAM for the largest scenario, at most 4."""
+    ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    per = max(expected_attempts(w) for w in worlds) * BYTES_PER_ATTEMPT
+    return max(1, min(4, os.cpu_count() or 1, int(MEMORY_SHARE * ram // per)))
+
+
 def _task(scenario: str, overrides: dict[str, Any], seed: int, policies: list[Policy]):
     world = registry.make(scenario, **overrides)
-    oracle = run(world, Oracle(world, seed), seed)
+    oracle = run(world, Oracle(world, seed), seed, log_vectors=False)
     oc = first_attempt_curve(oracle)
     del oracle
     rows = []
     for pol in policies:
-        m = summarize(run(world, copy.deepcopy(pol), seed), oc)
+        m = summarize(run(world, copy.deepcopy(pol), seed, log_vectors=False), oc)
         rows.append({"scenario": scenario, "seed": seed, "policy": pol.name, **m})
     return rows
 
@@ -91,8 +110,10 @@ def evaluate(
     overrides: dict[str, Any] | None = None,
 ) -> Result:
     """Run every policy on every (scenario, seed). workers=1 runs in this process."""
+    scenarios, seeds = list(scenarios), list(seeds)
     tasks = [(s, overrides or {}, seed, policies) for s in scenarios for seed in seeds]
-    workers = workers or min(4, os.cpu_count() or 1, len(tasks))
+    workers = workers or safe_workers([registry.make(s, **(overrides or {})) for s in scenarios])
+    workers = min(workers, len(tasks))
     if workers == 1:
         parts = [_task(*t) for t in tasks]
     else:
