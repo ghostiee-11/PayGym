@@ -64,12 +64,21 @@ def ess(w: F) -> float:
     return float(w.sum() ** 2 / (w @ w)) if (w @ w) > 0 else 0.0
 
 
+def default_threshold(w: F) -> float:
+    """99th percentile of the positive weights: the clip, switch and shrinkage scale used
+    when none is given. A fixed threshold would be wrong by orders of magnitude depending
+    on how much the logger explored."""
+    pos = w[w > 0]
+    return float(np.quantile(pos, 0.99)) if len(pos) else 1.0
+
+
 def ips(fb: Feedback) -> F:
     return fb.weight * fb.reward
 
 
-def clipped_ips(fb: Feedback, clip: float = 10.0) -> F:
-    return np.minimum(fb.weight, clip) * fb.reward
+def clipped_ips(fb: Feedback, clip: float | None = None) -> F:
+    w = fb.weight
+    return np.minimum(w, clip or default_threshold(w)) * fb.reward
 
 
 def snips_parts(fb: Feedback) -> tuple[F, F]:
@@ -91,15 +100,17 @@ def dr(fb: Feedback) -> F:
     return dm(fb) + fb.weight * _residual(fb)
 
 
-def switch_dr(fb: Feedback, tau: float = 10.0) -> F:
+def switch_dr(fb: Feedback, tau: float | None = None) -> F:
     """Wang, Agarwal and Dudik (2017): the DR correction only where the weight is at most tau."""
     w = fb.weight
+    tau = tau or default_threshold(w)
     return dm(fb) + np.where(w <= tau, w, 0.0) * _residual(fb)
 
 
-def dr_shrinkage(fb: Feedback, lam: float = 10.0) -> F:
+def dr_shrinkage(fb: Feedback, lam: float | None = None) -> F:
     """Su et al. (2020), DR with optimistic shrinkage: w becomes lam w / (w^2 + lam)."""
     w = fb.weight
+    lam = lam or default_threshold(w) ** 2
     return dm(fb) + lam * w / (w * w + lam) * _residual(fb)
 
 

@@ -25,9 +25,11 @@ def bootstrap(terms: F, den: F | None = None, n_boot: int = 1000, alpha: float =
     rng = np.random.default_rng(seed)
     n = len(terms)
     stats = np.empty(n_boot)
-    for b in range(n_boot):
-        i = rng.integers(0, n, n)
-        stats[b] = terms[i].mean() / den[i].mean() if den is not None else terms[i].mean()
+    chunk = max(1, 4_000_000 // max(n, 1))  # resamples per batch, about 32 MB of indices
+    for b in range(0, n_boot, chunk):
+        i = rng.integers(0, n, (min(chunk, n_boot - b), n))
+        num = terms[i].mean(axis=1)
+        stats[b : b + len(i)] = num / den[i].mean(axis=1) if den is not None else num
     lo, hi = np.quantile(stats, [alpha / 2, 1 - alpha / 2])
     return float(lo), float(hi)
 
@@ -59,10 +61,35 @@ def estimate(fb: Feedback, name: str, method: str = "bootstrap", **kw: float) ->
     return Estimate(name, float(terms.mean()), lo, hi, method)
 
 
-def estimate_all(fb: Feedback, method: str = "bootstrap") -> tuple[list[Estimate], float]:
-    """Every estimator that the inputs support, and the effective sample size."""
-    names = ["ips", "clipped_ips", "snips"]
-    if fb.q_hat is not None:
-        names += ["dm", "dr", "switch_dr", "dr_shrinkage"]
-    out = [estimate(fb, n, method if n != "snips" else "bootstrap") for n in names]
-    return out, ess(fb.weight)
+def estimate_all(
+    fb: Feedback, method: str = "bootstrap", n_boot: int = 500, seed: int = 0
+) -> tuple[list[Estimate], float]:
+    """Every estimator the inputs support, and the effective sample size. With the
+    bootstrap, all estimators share one set of resamples (one gather), which is 7x cheaper."""
+    names = ["ips", "clipped_ips"] + (
+        ["dm", "dr", "switch_dr", "dr_shrinkage"] if fb.q_hat is not None else []
+    )
+    num, den = snips_parts(fb)
+    rows = np.vstack([ESTIMATORS[n](fb) for n in names] + [num, den])  # (k + 2, n)
+    k, n = len(names), rows.shape[1]
+    stats = np.empty((n_boot, k + 1))
+    if method == "bootstrap":
+        rng = np.random.default_rng(seed)
+        chunk = max(1, 2_000_000 // max(n * (k + 2), 1) * 8)
+        for b in range(0, n_boot, chunk):
+            i = rng.integers(0, n, (min(chunk, n_boot - b), n))
+            m = rows[:, i].mean(axis=2)  # (k + 2, chunk)
+            stats[b : b + i.shape[0], :k] = m[:k].T
+            stats[b : b + i.shape[0], k] = m[k] / m[k + 1]
+        lo, hi = np.quantile(stats, [0.025, 0.975], axis=0)
+    else:
+        bounds = np.array([bernstein(r) for r in rows[:k]])
+        snips_ci = bootstrap(num, den, n_boot, seed=seed)
+        lo, hi = np.r_[bounds[:, 0], snips_ci[0]], np.r_[bounds[:, 1], snips_ci[1]]
+    values = list(rows[:k].mean(axis=1)) + [float(num.mean() / den.mean())]
+    out = [
+        Estimate(nm, float(v), float(a), float(b), "bootstrap" if nm == "snips" else method)
+        for nm, v, a, b in zip([*names, "snips"], values, lo, hi, strict=True)
+    ]
+    order = ["ips", "clipped_ips", "snips", "dm", "dr", "switch_dr", "dr_shrinkage"]
+    return sorted(out, key=lambda e: order.index(e.name)), ess(fb.weight)
