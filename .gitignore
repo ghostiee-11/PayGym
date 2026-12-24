@@ -17,6 +17,8 @@ target/
 
 # Data (raw downloads are re-fetchable, see data/SOURCES.md)
 data/raw/
+# NPCI terms prohibit caching, so its processed tables stay local too
+data/processed/npci*
 
 # OS
 .DS_Store
