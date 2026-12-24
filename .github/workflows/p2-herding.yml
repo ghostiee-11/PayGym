@@ -1,0 +1,49 @@
+name: p2-herding
+
+# Manual run: herding check on ipl_surge-v1, one job per seed, then a merged summary.
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: number of seeds
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      seeds: ${{ steps.s.outputs.seeds }}
+    steps:
+      - id: s
+        run: echo "seeds=$(python3 -c 'import json;print(json.dumps(list(range(${{ inputs.seeds }}))))')" >> "$GITHUB_OUTPUT"
+
+  seed:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked python experiments/p2_herding.py ${{ matrix.seed }} out/herding | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: herding-${{ matrix.seed }}
+          path: out/herding
+
+  merge:
+    needs: seed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+      - run: uv run --locked python experiments/p2_herding.py merge shards | tee -a "$GITHUB_STEP_SUMMARY"
