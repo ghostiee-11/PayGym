@@ -1,0 +1,11 @@
+# docs/scenarios/ipl_surge-v1.md. Offsets solved so static routing (all traffic on G0)
+# has SR excluding user failures 98.5% / 95% / 92% at 1110 / 1155 / 1200 s (D-13m).
+# Solved by paygym.scenarios.solve.solve_ipl; R = 300 s, then G0 recovers at 1500 s.
+horizon_s: 2400.0
+gateways:
+  base_sr: [0.987319, 0.985, 0.98, 0.975, 0.97, 0.96]
+  capacity_tps: [7500, 1250, 1250, 1250, 1250, 1250]   # 1.5x static share of 5000 tps peak
+traffic:
+  surge: [[0, 1.0], [600, 1.0], [1080, 10.0], [2400, 10.0]]
+events:
+  - {kind: gateway_offset, gateway: 0, points: [[1110, 0.0], [1155, -1.467454], [1200, -2.00865], [1500, -2.00865]]}
