@@ -1,6 +1,6 @@
 [project]
 name = "paygym"
-version = "0.0.1"
+version = "0.1.0"
 description = "Non-stationary payment-routing simulator and off-policy evaluation benchmark"
 readme = "README.md"
 license = "Apache-2.0"
