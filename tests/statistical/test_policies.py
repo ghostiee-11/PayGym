@@ -9,6 +9,7 @@ from paygym.env.world import World
 from paygym.policies.bandits import (
     UCB1,
     BOCPDGatedTS,
+    CountWindowUCB,
     DiscountedTS,
     DiscountedUCB,
     EpsilonGreedy,
@@ -20,7 +21,7 @@ from paygym.policies.sr_window import SRWindow
 
 POLICIES = [
     EpsilonGreedy, UCB1, DiscountedUCB, SlidingWindowUCB, DiscountedTS, SRWindow, PooledTS,
-    BOCPDGatedTS, LinUCB, LinTS, GreedyGBT,
+    BOCPDGatedTS, LinUCB, LinTS, GreedyGBT, CountWindowUCB,
 ]  # fmt: skip
 
 
@@ -138,3 +139,21 @@ def test_lin_ts_propensities_match_frequencies():
     assert np.allclose(d.propensity.sum(axis=1), 1.0)
     freq = np.bincount(d.action, minlength=3) / n
     assert np.allclose(freq, d.propensity.mean(axis=0), atol=0.01)
+
+
+def test_count_window_ucb_forgets_after_window_outcomes():
+    pol = CountWindowUCB(window=4)
+    pol.reset(np.random.SeedSequence(0), 2)
+    n = 7
+    ctx = ContextBatch(
+        np.zeros(n), np.arange(n), np.arange(n), np.ones(n, np.int64), np.zeros(n, np.int64),
+        np.zeros(n, np.int64), np.ones(n), np.ones((n, 2), bool),
+    )  # fmt: skip
+    pol.act(ctx)
+    z, t = np.zeros(n, np.int64), np.arange(n, dtype=np.float64)
+    out = np.array([0, 0, 1, 1, 1, 1, 0], bool)  # the two failures fall out of a window of 4
+    pol.update(FeedbackBatch(ctx.txn_id[:6], z[:6], out[:6], z[:6], t[:6], t[:6], t[:6]))
+    assert pol.ring[0, 0].tolist() == [1.0, 1.0, 1.0, 1.0] and pol.pos[0, 0] == 6
+    # the next outcome replaces the oldest one kept (outcome 3)
+    pol.update(FeedbackBatch(ctx.txn_id[6:], z[6:], out[6:], z[6:], t[6:], t[6:], t[6:]))
+    assert pol.ring[0, 0].tolist() == [1.0, 1.0, 0.0, 1.0]

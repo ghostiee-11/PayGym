@@ -323,3 +323,52 @@ class BOCPDGatedTS(DiscountedTS):
                 self.n[:, g] = 0.0
                 self.alarms.append((self.sec_now, g))
         self.acc[:] = 0.0
+
+
+class CountWindowUCB:
+    """Dream11-style router (Chaudhary, Rai and Gupta 2023, arXiv:2308.01028): sliding-window
+    UCB over the last `window` outcomes of each gateway, one model per payment method, no
+    other context. Score mean + sqrt(xi log(total) / n), total = outcomes in the method's
+    windows; gateways with no outcome first. Their exploration constant is not published,
+    so xi is the same 0.6 as the other UCB policies."""
+
+    name = "count_sw_ucb"
+
+    def __init__(self, window: int = 200, xi: float = 0.6) -> None:
+        self.window, self.xi = window, xi
+
+    def reset(self, seed: np.random.SeedSequence, n_gateways: int) -> None:
+        self.g = n_gateways
+        m = len(METHODS)
+        self.ring = np.zeros((m, n_gateways, self.window))  # outcomes, oldest overwritten
+        self.pos = np.zeros((m, n_gateways), np.int64)  # outcomes seen, all time
+        self.txn_method = np.zeros(0, np.int64)
+
+    def act(self, ctx: ContextBatch) -> Decision:
+        need = int(ctx.txn_id.max()) + 1
+        if need > len(self.txn_method):
+            self.txn_method = np.resize(self.txn_method, max(need, 2 * len(self.txn_method)))
+        self.txn_method[ctx.txn_id] = ctx.method
+        n = np.minimum(self.pos, self.window).astype(np.float64)[ctx.method]  # (n, G)
+        mean = self.ring.sum(axis=2)[ctx.method] / np.maximum(n, 1.0)
+        total = np.maximum((n * ctx.eligible).sum(axis=1, keepdims=True), math.e)
+        score = np.where(
+            n > 0, mean + np.sqrt(self.xi * np.log(total) / np.maximum(n, 1.0)), np.inf
+        )
+        action = np.where(ctx.eligible, score, -np.inf).argmax(axis=1).astype(np.int64)
+        return Decision(action, one_hot(action, self.g))
+
+    def update(self, fb: FeedbackBatch) -> None:
+        if len(fb) == 0:
+            return
+        order = np.argsort(fb.matured_ts, kind="stable")
+        m, a = self.txn_method[fb.txn_id[order]], fb.action[order]
+        o = fb.outcome[order].astype(np.float64)
+        for k in np.unique(m * self.g + a):
+            mi, gi = divmod(int(k), self.g)
+            sel = (m == mi) & (a == gi)
+            cnt = int(sel.sum())
+            out = o[sel][-self.window :]  # older ones would be overwritten anyway
+            idx = (self.pos[mi, gi] + cnt - len(out) + np.arange(len(out))) % self.window
+            self.ring[mi, gi, idx] = out
+            self.pos[mi, gi] += cnt
