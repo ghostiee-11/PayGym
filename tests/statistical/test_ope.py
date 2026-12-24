@@ -64,3 +64,16 @@ def test_estimate_all_reports_every_estimator():
         "dr_shrinkage",
     ]
     assert 0 < n_eff < 3000
+
+
+def test_validate_against_paygym_ground_truth():
+    from paygym.ope.validate import validate
+    from paygym.policies.baselines import UniformRandom
+
+    s = {"horizon_s": 120.0, "traffic": {"base_tps": 100.0}}
+    rows = validate("slow_drift-v1", UniformRandom(), {"type": "static"}, [0], s)
+    by = {r["estimator"]: r for r in rows}
+    assert set(by) == {"ips", "clipped_ips", "snips", "dm", "dr", "switch_dr", "dr_shrinkage"}
+    for name in ("ips", "dr"):
+        r = by[name]
+        assert abs(r["error"]) < 2 * (r["hi"] - r["lo"])  # within two CI widths of the truth
