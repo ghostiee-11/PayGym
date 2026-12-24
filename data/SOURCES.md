@@ -6,7 +6,7 @@ Audit date: 2026-12-24. Every source PayGym calibrates from is listed here with 
 
 | Source | Used for | Access | Coverage found | Commit policy |
 |---|---|---|---|---|
-| NPCI UPI ecosystem statistics | Issuer base rates, user-caused (BD) and issuer-technical (TD) failure rates | Manual download only | Monthly, latest Nov 2026, archive back to at least Nov 2021 | Fitted parameters only |
+| NPCI UPI ecosystem statistics | Issuer base rates, user-caused (BD) and issuer-technical (TD) failure rates | Browser download, one file per month | 24 months collected, Dec 2024 to Nov 2026 | Fitted parameters and file hashes only |
 | Juspay status page (Instatus) | India gateway incident durations and causes | Public RSS feed | 25 notices, Feb 2024 to May 2026 (9 production) | Derived incident table with attribution |
 | Statuspage-hosted PSPs (Worldpay, GoCardless) | Pooled outage duration and severity distribution | Public JSON API | Last 50 incidents per provider | Derived incident table with attribution |
 | Razorpay status page (Statping) | Cross-check only | Public JSON API | Current state and rolling 24h / 7d uptime only | Nothing |
@@ -17,12 +17,14 @@ Audit date: 2026-12-24. Every source PayGym calibrates from is listed here with 
 
 - **Page:** https://www.npci.org.in/product/ecosystem-statistics/upi, tab "Top 50 Member Performance" (Remitter and Beneficiary views). The older URL `/statistics/bd-td-and-uptime` now returns 404.
 - **Fields (remitter view):** bank, total volume (Mn), Approved %, BD %, TD %, debit reversal count, debit reversal success %, UDIR auto-update SR %, UDIR refund SR %.
-- **Coverage:** latest month Nov 2026; the archive selector reaches at least Nov 2021. Confirm the earliest month during the first manual download.
+- **Coverage collected (2026-12-24):** 24 monthly remitter files, Dec 2024 to Nov 2026, listed with SHA-256 in `data/npci_manifest.csv`. Older months could not be collected: Sep to Nov 2024 link to the Dec 2024 file and Aug 2024 makes the page return HTTP 500.
+- **NPCI publishing errors found:** the Sep 2025 and Aug 2026 files carry the wrong month in their title row (volumes confirm the selected month); the Sep 2026 link is relative and resolves to the wrong path; the Dec 2025 and Nov 2025 selections first returned the same file before a retry.
+- **Format drift across months:** percentages as text (`"92.94%"`) or fractions (`0.9201`), numbers with or without thousands separators, header spellings (`Sr_No`, `Sr. No.`, `upi_remitter_banks`, `UPI Remitter Banks`), bank-name capitalisation, and UDIR columns only in some months. The parser matches columns by normalised header name.
 - **Definitions (NPCI glossary):** BD covers customer and business reasons (wrong PIN, limits). TD covers "unavailability of systems and network issues on bank or NPCI side". TD is therefore an issuer-side failure that switching gateway cannot avoid (D-13b).
 - **Magnitudes seen (Nov 2026, top 20 remitter banks):** BD roughly 5% to 24%, TD roughly 0.00% to 0.6%. Monthly TD averages hide short acute collapses, so collapse shapes come from incident accounts, not from these tables.
 - **No PSP-level declines:** the "UPI Applications" and "Top 15 PSPs" tabs carry volumes, not decline rates. There is no public gateway-side TD.
 - **Useful extra:** debit reversal and UDIR success rates inform the failed-but-debited retry edge case (#11).
-- **Access:** automated requests are refused by the site's CDN (HTTP 403, including `robots.txt`). PayGym does not try to work around this. Files are downloaded by hand with the page's Download button, saved to `data/raw/npci/`, and recorded in the manifest with SHA-256.
+- **Access:** automated requests are refused by the site's CDN (HTTP 403, including `robots.txt`). PayGym does not try to work around this. Files are downloaded in a normal browser session, one page visit per file, saved to `data/raw/npci/npci_upi_remitter_YYYY-MM.xlsx`, and checked against `data/npci_manifest.csv`.
 - **Terms:** https://www.npci.org.in/terms-and-condition. No data licence is granted. The terms prohibit caching and framing of site contents and require written permission for links to internal pages.
 - **Commit policy:** raw and processed NPCI tables stay local (git-ignored). Only fitted parameters are committed, with NPCI cited in text. A permission request to NPCI for linking and for publishing derived tables is pending.
 
