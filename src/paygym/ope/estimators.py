@@ -1,0 +1,113 @@
+"""Off-policy estimators of a target policy's mean reward from logged bandit feedback (D-25).
+
+Inputs per logged row i: the action a_i, reward r_i, the logging propensity
+pi_b(a_i | x_i), the target distribution pi_e(. | x_i) of shape (n, G) and, for the
+model-based estimators, reward predictions q_hat(x_i, .) of shape (n, G).
+
+Every estimator returns per-row terms whose mean is the estimate (SNIPS is a ratio and
+returns weighted terms; ci.py bootstraps it as a ratio), so the CI code is shared.
+Definitions follow the Open Bandit Pipeline (Saito et al. 2021) without positions.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+F = NDArray[np.float64]
+I64 = NDArray[np.int64]
+
+
+class ZeroPropensityError(ValueError):
+    """Raised when a logged action has zero or missing logging propensity (D-27)."""
+
+
+@dataclass(frozen=True)
+class Feedback:
+    action: I64
+    reward: F
+    pscore: F  # pi_b(a_i | x_i)
+    target: F  # pi_e(. | x_i), (n, G)
+    q_hat: F | None = None  # (n, G)
+
+    def __post_init__(self) -> None:
+        n = len(self.action)
+        if not (len(self.reward) == len(self.pscore) == self.target.shape[0] == n):
+            raise ValueError("action, reward, pscore and target must have the same length")
+        bad = ~np.isfinite(self.pscore) | (self.pscore <= 0)
+        if bad.any():
+            raise ZeroPropensityError(
+                f"{int(bad.sum())} of {n} rows have a logging propensity that is zero, "
+                "negative or missing. Importance weighting cannot use them. Run "
+                "`paygym ope --diagnose` to see which cells are identifiable, use the "
+                "model-only (DM) estimate, or log randomised exploration "
+                "(`paygym ope plan`)."
+            )
+        if (self.pscore > 1 + 1e-9).any():
+            raise ValueError("logging propensities must be at most 1")
+
+    @property
+    def weight(self) -> F:
+        """Importance weight pi_e(a_i | x_i) / pi_b(a_i | x_i)."""
+        return self.target[np.arange(len(self.action)), self.action] / self.pscore
+
+    def need_q(self) -> F:
+        if self.q_hat is None:
+            raise ValueError("this estimator needs reward predictions q_hat")
+        return self.q_hat
+
+
+def ess(w: F) -> float:
+    """Kish effective sample size of importance weights."""
+    return float(w.sum() ** 2 / (w @ w)) if (w @ w) > 0 else 0.0
+
+
+def ips(fb: Feedback) -> F:
+    return fb.weight * fb.reward
+
+
+def clipped_ips(fb: Feedback, clip: float = 10.0) -> F:
+    return np.minimum(fb.weight, clip) * fb.reward
+
+
+def snips_parts(fb: Feedback) -> tuple[F, F]:
+    """Numerator and denominator terms; the estimate is mean(num) / mean(den)."""
+    w = fb.weight
+    return w * fb.reward, w
+
+
+def dm(fb: Feedback) -> F:
+    return (fb.target * fb.need_q()).sum(axis=1)
+
+
+def _residual(fb: Feedback) -> F:
+    q = fb.need_q()
+    return fb.reward - q[np.arange(len(fb.action)), fb.action]
+
+
+def dr(fb: Feedback) -> F:
+    return dm(fb) + fb.weight * _residual(fb)
+
+
+def switch_dr(fb: Feedback, tau: float = 10.0) -> F:
+    """Wang, Agarwal and Dudik (2017): the DR correction only where the weight is at most tau."""
+    w = fb.weight
+    return dm(fb) + np.where(w <= tau, w, 0.0) * _residual(fb)
+
+
+def dr_shrinkage(fb: Feedback, lam: float = 10.0) -> F:
+    """Su et al. (2020), DR with optimistic shrinkage: w becomes lam w / (w^2 + lam)."""
+    w = fb.weight
+    return dm(fb) + lam * w / (w * w + lam) * _residual(fb)
+
+
+ESTIMATORS = {
+    "ips": ips,
+    "clipped_ips": clipped_ips,
+    "dm": dm,
+    "dr": dr,
+    "switch_dr": switch_dr,
+    "dr_shrinkage": dr_shrinkage,
+}  # plus "snips", a ratio, handled in ci.estimate
