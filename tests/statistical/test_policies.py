@@ -82,3 +82,22 @@ def test_ts_uniform_mix_floors_propensities_and_matches_frequencies():
     assert (d.propensity >= 0.02 - 1e-12).all()
     freq = np.bincount(d.action, minlength=3) / n
     assert np.allclose(freq, d.propensity.mean(axis=0), atol=0.005)
+
+
+def test_bocpd_gated_ts_returns_to_a_gateway_after_it_recovers():
+    from paygym import scenarios
+    from paygym.env.engine import run
+    from paygym.policies.bandits import BOCPDGatedTS, DiscountedTS
+
+    def g0_share(pol, a, b):  # G0 is down 300 to 330 s, its first flap
+        log = run(scenarios.make("flapping-v1", horizon_s=400.0), pol, 0).log
+        m = (log["attempt_no"] == 1) & (log["ts"] >= a) & (log["ts"] < b)
+        return (log["action"][m] == 0).mean()
+
+    hybrid = BOCPDGatedTS()
+    assert g0_share(hybrid, 360, 390) > 0.25  # pre-outage share is about 0.43
+    assert {g for _, g in hybrid.alarms} == {0}
+    assert any(300 <= t <= 305 for t, _ in hybrid.alarms)  # outage
+    assert any(330 <= t <= 340 for t, _ in hybrid.alarms)  # recovery
+    # the same long memory without the detector still avoids G0
+    assert g0_share(DiscountedTS(gamma=0.999, uniform_mix=0.02), 360, 390) < 0.1

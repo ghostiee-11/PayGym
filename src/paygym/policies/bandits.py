@@ -13,7 +13,8 @@ import math
 import numpy as np
 from numpy.typing import NDArray
 
-from paygym.core.types import ContextBatch, Decision, FeedbackBatch
+from paygym.core.types import USER_CAUSED, ContextBatch, Decision, FeedbackBatch
+from paygym.detectors import BOCPD
 from paygym.env.world import METHODS
 
 F = NDArray[np.float64]
@@ -239,3 +240,54 @@ class DiscountedTS(CellBandit):
             action = np.where(self.rng.random(len(ctx)) < self.uniform_mix, uni, action)
             prop = (1 - self.uniform_mix) * prop + self.uniform_mix * el / el.sum(1, keepdims=True)
         return Decision(action, prop)
+
+
+class BOCPDGatedTS(DiscountedTS):
+    """Discounted TS with one BOCPD per gateway on its matured outcomes per second (user-caused
+    failures excluded). An alarm wipes that gateway's statistics in every cell, so TS samples
+    it from the prior again; a uniform floor keeps drained gateways observed, so recoveries
+    raise alarms too (D-21). Long memory (gamma 0.999) in calm periods, a fast reset on change.
+    """
+
+    name = "d_ts_bocpd"
+
+    def __init__(
+        self,
+        gamma: float = 0.999,
+        draws: int = 128,
+        uniform_mix: float = 0.02,
+        threshold: float = 0.5,
+        expected_run: float = 1000.0,
+    ) -> None:
+        super().__init__(gamma, draws, uniform_mix)
+        self.name = "d_ts_bocpd"
+        self.threshold, self.expected_run = threshold, expected_run
+
+    def reset(self, seed, n_gateways):
+        super().reset(seed, n_gateways)
+        self.det = [BOCPD(self.threshold, self.expected_run) for _ in range(n_gateways)]
+        self.sec_now = -1
+        self.acc = np.zeros((2, n_gateways))  # successes, attempts in the open second
+        self.alarms: list[tuple[int, int]] = []  # (second, gateway)
+
+    def update(self, fb):
+        if len(fb) == 0:
+            return
+        keep = ~np.isin(fb.failure_code, [int(c) for c in USER_CAUSED])
+        sec = fb.matured_ts.astype(np.int64)
+        for s in np.unique(sec[keep]):
+            if s > self.sec_now:
+                self._close_second()
+                self.sec_now = int(s)
+            m = keep & (sec == s)
+            np.add.at(self.acc[0], fb.action[m], fb.outcome[m].astype(np.float64))
+            np.add.at(self.acc[1], fb.action[m], 1.0)
+        super().update(fb)
+
+    def _close_second(self) -> None:
+        for g in range(self.g):
+            if self.det[g].step(self.acc[0, g], self.acc[1, g]):
+                self.s[:, g] = 0.0
+                self.n[:, g] = 0.0
+                self.alarms.append((self.sec_now, g))
+        self.acc[:] = 0.0
