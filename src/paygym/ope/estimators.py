@@ -69,9 +69,9 @@ def tune(fb: Feedback, family: Callable[[float], F], unbiased: F) -> float:
     """Threshold minimising estimated MSE: a 95% upper bound on the bias against the unbiased
     estimator, squared, plus the variance of the mean (Su et al. 2020; OBP's bias upper bound).
     The plain plug-in bias is noisy and picked thresholds that leaned on a biased reward model,
-    so CIs under-covered. Candidates are quantiles of the positive weights; the largest one
-    means no clipping, so it is always available. A fixed percentile failed when under 1% of
-    the weights carried a large share of the value (D-27e).
+    so CIs under-covered. Candidates are quantiles of the positive weights plus infinity,
+    which gives back the unbiased estimator, so it is always available. A fixed percentile
+    failed when under 1% of the weights carried a large share of the value (D-27e).
     """
     pos = fb.weight[fb.weight > 0]
     if not len(pos):
@@ -84,7 +84,8 @@ def tune(fb: Feedback, family: Callable[[float], F], unbiased: F) -> float:
         bias = abs(diff.mean()) + 1.96 * diff.std() / n**0.5
         return float(bias**2 + t.var() / n)
 
-    return min(np.unique(np.quantile(pos, np.linspace(0.5, 1.0, 21))).tolist(), key=mse)
+    grid = np.unique(np.quantile(pos, np.linspace(0.5, 1.0, 21))).tolist()
+    return min([*grid, np.inf], key=mse)  # inf: the unbiased estimator itself
 
 
 def ips(fb: Feedback) -> F:
@@ -132,7 +133,7 @@ def dr_shrinkage(fb: Feedback, lam: float | None = None) -> F:
     w, base, res = fb.weight, dm(fb), _residual(fb)
 
     def f(c: float) -> F:  # c is on the weight scale; lam = c^2
-        return base + c * c * w / (w * w + c * c) * res
+        return base + w / (1 + (w / c) ** 2) * res  # = lam w / (w^2 + lam); c = inf is DR
 
     return f(lam**0.5 if lam else tune(fb, f, base + w * res))
 
