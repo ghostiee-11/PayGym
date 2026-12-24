@@ -76,6 +76,7 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-27h | The plan prices exploration with a time fixed-effects reward model (level per cell and 5-minute bin, plus a gateway offset per cell) | Cell means compare the chosen gateway, seen all along, with alternatives seen only early, so a later shock flipped the cost's sign under issuer outage | A sliding-window cell mean (tested: worse in every scenario, since untried gateways have no recent data) |
 | D-27g | The OPE validation pools only scenarios where targets keep gateways under capacity; IPL is reported on its own as the interference case | Under IPL targets every estimator, DM included, is off by about 29 pp: importance weighting assumes no interference between transactions, and capacity breaks it. Pooling would hide both the estimator ranking and this finding | Pooling all scenarios; dropping IPL |
 | D-28 | BOCPD vs CUSUM vs Page-Hinkley vs SR-window | Shows a Bayesian method against the industry default at equal false-alarm rates | A single detector |
+| D-28a | Detectors read one gateway's matured outcomes as (successes, attempts) per bucket. CUSUM, Page-Hinkley and SR-window restart after an alarm with a fresh 30-bucket reference; BOCPD alarms when P(run length <= 3) crosses the threshold upward | Restarting gives a recovery its own alarm; BOCPD's run-length posterior already restarts itself | One shared fixed reference (misses recoveries) |
 | D-29 | Sensitivity analysis with Kendall's τ on rankings | Shows conclusions are robust, not tuned to one parameter set | A single parameter setting |
 
 ## Systems (Rust router)
@@ -165,7 +166,7 @@ This log records every decision, why it was made, and the main alternative rejec
 | `docs/calibration.md` | Simulated vs real plots and held-out validation results |
 | `src/paygym/scenarios/` | Registry + versioned YAML scenarios (D-12, D-13) |
 | `src/paygym/policies/` | baselines, bandits, contextual, hybrid, `remote.py` (HTTP client for the Rust router or Juspay) |
-| `src/paygym/detectors/` | BOCPD, CUSUM, Page-Hinkley, SR-window (D-28) |
+| `src/paygym/detectors.py` | BOCPD, CUSUM, Page-Hinkley, SR-window (D-28) |
 | `src/paygym/ope/` | Estimators, CIs, validation, BYOL loader (D-25, D-26, D-27) |
 | `src/paygym/metrics.py` | Regret, SR windows, HHI, fee-adjusted value, detection delay |
 | `src/paygym/evaluate.py` | Multi-seed parallel runner with CIs (D-18) |
