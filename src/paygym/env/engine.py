@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Generator
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -77,12 +78,41 @@ def _sigmoid(x: F) -> F:
 
 
 def run(world: World, policy: Policy, seed: int) -> RunResult:
+    """Run one episode, with the engine calling the policy."""
+    sim = simulate(world, seed, policy.name)
+    msg = next(sim)
+    try:
+        while True:
+            kind, x = msg
+            if kind == "act":
+                msg = sim.send(policy.act(x))
+            elif kind == "update":
+                policy.update(x)
+                msg = sim.send(None)
+            else:
+                policy.reset(x, world.n_gateways)
+                msg = sim.send(None)
+    except StopIteration as stop:
+        return stop.value
+
+
+# ("reset", SeedSequence), ("act", ContextBatch) or ("update", FeedbackBatch)
+Request = tuple[str, Any]
+
+
+def simulate(
+    world: World, seed: int, policy_name: str = ""
+) -> Generator[Request, Decision | None, RunResult]:
+    """The engine loop as a generator, so a caller (run, or the Gymnasium wrapper) can drive it.
+
+    It yields requests; "act" must be answered with a Decision, the others with None.
+    """
     ss = np.random.SeedSequence(seed)
     seqs = dict(zip(STREAMS, ss.spawn(len(STREAMS)), strict=True))
     rngs = {k: np.random.default_rng(v) for k, v in seqs.items()}
     paths = sample_paths(world, rngs)
     counts = arrival_counts(world, rngs["arrivals"])
-    policy.reset(seqs["policy"], world.n_gateways)
+    yield ("reset", seqs["policy"])
 
     t_n, g_n, dt = world.n_buckets, world.n_gateways, world.bucket_s
     window = max(1, round(world.load_window_s / dt))
@@ -113,7 +143,7 @@ def run(world: World, policy: Policy, seed: int) -> RunResult:
 
         items = feedback.pop(b, None)
         if items:
-            policy.update(_feedback(chunks, items))
+            yield ("update", _feedback(chunks, items))
 
         parts = retries.pop(b, [])
         n_new = int(counts[b])
@@ -146,7 +176,9 @@ def run(world: World, policy: Policy, seed: int) -> RunResult:
         ctx = ContextBatch(
             q.ts, txn_id, q.order_id, q.attempt_no, q.issuer, q.method, q.amount, q.eligible
         )
-        d = policy.act(ctx)
+        d = yield ("act", ctx)
+        if d is None:
+            raise TypeError("an act request needs a Decision")
         validate_decision(ctx, d)
         a = d.action.astype(np.int64)
 
@@ -235,7 +267,7 @@ def run(world: World, policy: Policy, seed: int) -> RunResult:
 
     log = {k: np.concatenate([c[k] for c in chunks]) for k in chunks[0]} if chunks else {}
     gt = {k: log.pop(k) for k in ("gt_p_success", "gt_p_best") if k in log}
-    return RunResult(seed, policy.name, world, paths, load, log, gt)
+    return RunResult(seed, policy_name, world, paths, load, log, gt)
 
 
 def _feedback(chunks: list[dict[str, np.ndarray]], items: list[tuple[int, I64]]) -> FeedbackBatch:
