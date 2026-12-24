@@ -19,7 +19,7 @@ from paygym.policies.sr_window import SRWindow
 
 if __name__ == "__main__":
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 20
-    workers = int(sys.argv[2]) if len(sys.argv) > 2 else 3
+    workers = int(sys.argv[2]) if len(sys.argv) > 2 else None  # None: memory-safe default
     policies = [
         StaticPriority(), UniformRandom(), SRWindow(), EpsilonGreedy(), UCB1(),
         DiscountedUCB(), SlidingWindowUCB(), DiscountedTS(),
