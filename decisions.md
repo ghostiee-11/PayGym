@@ -116,6 +116,10 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-61 | `paygym paper reproduce` regenerates every table and figure, and CI runs it | A paper whose numbers can't be regenerated isn't a benchmark | Hand-made figures |
 | D-62 | Write each paper section in the phase that produces its results | No separate writing crunch at the end; results get written down while fresh | Writing the whole paper in P7 |
 | D-63 | Seek a faculty co-author or mentor in P0 | Helps with arXiv endorsement, framing and review odds | Submitting with no outside reader |
+| D-64 | Regret is measured on first attempts only, in expected successes, against an oracle rolled out on the same seed | First attempts are identical across policies under common random numbers; retries depend on the policy, so they are scored by the order SR instead | Regret over all attempts (different attempt sets per policy) |
+| D-65 | A bucket is a degradation window when any gateway is not healthy or sits at least 1 logit below its base | IPL degradation is a scripted offset, not a regime state, so state alone misses it; 1 logit is about 2 to 3 pp near 98% | Regime state only; any negative offset (drift would flag everything) |
+| D-66 | Non-stationary bandits forget per second of event time, not per pull; untuned literature defaults (D-UCB and SW-UCB xi 0.6, gamma 0.99 per second, 60 s window, eps 0.05) until the equal tuning budget of P4 (D-60) | Pulls arrive in batches of hundreds per bucket, so per-pull discounting would tie memory to traffic volume | Per-pull discounting |
+| D-67 | The dynamic oracle fills overloaded buckets greedily in 32 steps per bucket rather than one transaction at a time | Exact greedy is too slow for 8M-attempt runs; the brute-force test bounds the gap below 1% on small buckets | Exact per-transaction greedy |
 
 ## Process
 | ID | Decision | Why | Rejected |
