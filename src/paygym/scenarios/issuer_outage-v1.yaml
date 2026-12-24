@@ -1,0 +1,6 @@
+# The largest issuer (SBI, about 29% of volume) goes down for 10 minutes. Failures are
+# issuer-technical, so they hit every gateway alike: routing cannot help, and a router that
+# reads them as gateway failures will churn for nothing.
+horizon_s: 1800.0
+events:
+  - {kind: issuer_state, issuer: 0, state: down, start: 600.0, end: 1200.0}

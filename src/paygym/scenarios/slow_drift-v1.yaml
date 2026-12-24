@@ -1,0 +1,5 @@
+# Gateway success drifts slowly (OU, 30 min time constant, stationary sd 0.5 logit), so
+# rankings change over the hour without any discrete event.
+horizon_s: 3600.0
+gateways:
+  drift: {theta: 0.000556, sigma: 0.01667}

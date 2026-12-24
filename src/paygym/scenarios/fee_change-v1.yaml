@@ -1,0 +1,5 @@
+# G1, nearly as good as G0 and cheaper, raises its fee from 1.9% to 2.4% at 900 s. A
+# cost-aware router should move traffic away; an SR-only router will not notice.
+horizon_s: 1800.0
+events:
+  - {kind: fee, gateway: 1, start: 900.0, pct: 0.024}
