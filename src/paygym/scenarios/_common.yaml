@@ -1,0 +1,20 @@
+# Shared defaults for every scenario. Values marked "assumption" are swept in P4.
+calibrated_on: "2026-12-24"   # snapshot in paygym/calibration/snapshots/
+world_seed: 20261224          # fixes the gateway x issuer interaction draw
+bucket_s: 0.1
+start_hour: 19.0
+gateways:
+  n: 6                                              # assumption, swept 3 to 20
+  base_sr: [0.99, 0.985, 0.98, 0.975, 0.97, 0.96]   # gateway-leg SR, assumption
+  regime_from_calibration: true                     # Juspay rate and mean, pooled sigma (D-13r)
+  degraded_offset: -1.5
+  drift: {theta: 0.001, sigma: 0.0}
+  capacity_tps: 1.0e9                               # uncoupled unless a scenario sets it
+  kappa: 1.0                                        # assumption, swept 0.25 to 4
+  fees: {pct: [0.020, 0.019, 0.018, 0.018, 0.017, 0.016]}   # assumption
+  latency: {median_ms: [700, 750, 800, 850, 900, 1000], sigma: 0.5}
+issuers:
+  from_calibration: true   # top-20 NPCI remitter banks: volume weights, BD, TD
+interaction_sd: 0.5        # gateway x issuer logit spread, assumption (D-13h), swept 0 to 1.5
+traffic:
+  base_tps: 500.0          # assumption, swept
