@@ -22,6 +22,7 @@ One Parquet row per payment attempt.
 | `attempt_no` | no | 1 for first attempts; only first attempts are scored, because retries depend on the router |
 | `ts` | no | Decision time in seconds (epoch or relative). Used only to convert rows into days in the plan |
 | `eligible_mask` | no | List of 0/1 per gateway: which gateways could have been chosen. All gateways when absent |
+| `propensity_vec` | no | List of probabilities per gateway at decision time. When present, `paygym ope` measures exactly how much of the target's choices the logger gave zero probability, and warns |
 | `amount` | no | Not used yet |
 
 Rows are refused, with the reason, when a column is missing, `outcome` is not 0/1, a propensity is above 1, or a logged action is marked ineligible.
@@ -51,11 +52,11 @@ type: uniform
 | Estimator | Needs | Note |
 |---|---|---|
 | IPS | propensities | Unbiased; high variance when weights are large |
-| clipped IPS | propensities | Weights capped at their 99th percentile |
+| clipped IPS | propensities | Weights capped at a threshold tuned by estimated MSE |
 | SNIPS | propensities | Self-normalised; robust to propensities off by a constant |
 | DM | reward model | Model only; no unbiasedness guarantee |
 | DR | both | Unbiased if either propensities or model are right |
-| Switch-DR | both | DR correction only where weights are below their 99th percentile |
+| Switch-DR | both | DR correction only where weights are below a threshold tuned by estimated MSE |
 | DR-shrinkage | both | Weights shrunk toward zero (Su et al. 2020) |
 
 The reward model is a success rate per (issuer, method, gateway), shrunk toward the gateway's average, cross-fitted over two folds.
