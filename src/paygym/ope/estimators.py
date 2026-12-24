@@ -66,19 +66,23 @@ def ess(w: F) -> float:
 
 
 def tune(fb: Feedback, family: Callable[[float], F], unbiased: F) -> float:
-    """Threshold minimising estimated MSE: the plug-in squared bias against the unbiased
-    estimator plus the variance of the mean (Su et al. 2020). Candidates are quantiles of the
-    positive weights; the largest one means no clipping, so it is always available. A fixed
-    percentile failed when under 1% of the weights carried a large share of the value (D-27e).
+    """Threshold minimising estimated MSE: a 95% upper bound on the bias against the unbiased
+    estimator, squared, plus the variance of the mean (Su et al. 2020; OBP's bias upper bound).
+    The plain plug-in bias is noisy and picked thresholds that leaned on a biased reward model,
+    so CIs under-covered. Candidates are quantiles of the positive weights; the largest one
+    means no clipping, so it is always available. A fixed percentile failed when under 1% of
+    the weights carried a large share of the value (D-27e).
     """
     pos = fb.weight[fb.weight > 0]
     if not len(pos):
         return 1.0
-    base, n = float(unbiased.mean()), len(unbiased)
+    n = len(unbiased)
 
     def mse(c: float) -> float:
         t = family(c)
-        return float((t.mean() - base) ** 2 + t.var() / n)
+        diff = t - unbiased
+        bias = abs(diff.mean()) + 1.96 * diff.std() / n**0.5
+        return float(bias**2 + t.var() / n)
 
     return min(np.unique(np.quantile(pos, np.linspace(0.5, 1.0, 21))).tolist(), key=mse)
 
