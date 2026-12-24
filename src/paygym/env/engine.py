@@ -77,9 +77,13 @@ def _sigmoid(x: F) -> F:
         return 1.0 / (1.0 + np.exp(-x))
 
 
-def run(world: World, policy: Policy, seed: int) -> RunResult:
-    """Run one episode, with the engine calling the policy."""
-    sim = simulate(world, seed, policy.name)
+def run(world: World, policy: Policy, seed: int, log_vectors: bool | None = None) -> RunResult:
+    """Run one episode, with the engine calling the policy.
+
+    log_vectors=False drops the per-row propensity and eligibility vectors (saves n x G x 9
+    bytes); None logs them when G is 32 or less (D-41a).
+    """
+    sim = simulate(world, seed, policy.name, log_vectors)
     msg = next(sim)
     try:
         while True:
@@ -112,7 +116,7 @@ def paths_for(world: World, seed: int) -> Paths:
 
 
 def simulate(
-    world: World, seed: int, policy_name: str = ""
+    world: World, seed: int, policy_name: str = "", log_vectors: bool | None = None
 ) -> Generator[Request, Decision | None, RunResult]:
     """The engine loop as a generator, so a caller (run, or the Gymnasium wrapper) can drive it.
 
@@ -142,7 +146,8 @@ def simulate(
     feedback: dict[int, list[tuple[int, I64]]] = defaultdict(list)
     retries: dict[int, list[_Pending]] = defaultdict(list)
     next_order = next_txn = 0
-    log_vectors = g_n <= LOG_VECTORS_MAX_G
+    if log_vectors is None:
+        log_vectors = g_n <= LOG_VECTORS_MAX_G
 
     for b in range(t_n):
         for ev in ends.pop(b, []):
@@ -274,7 +279,8 @@ def simulate(
                     )
                 )
 
-    log = {k: np.concatenate([c[k] for c in chunks]) for k in chunks[0]} if chunks else {}
+    # One column at a time, freeing each chunk's copy, so the log is never held twice.
+    log = {k: np.concatenate([c.pop(k) for c in chunks]) for k in list(chunks[0])} if chunks else {}
     gt = {k: log.pop(k) for k in ("gt_p_success", "gt_p_best") if k in log}
     return RunResult(seed, policy_name, world, paths, load, log, gt)
 
