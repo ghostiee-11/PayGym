@@ -70,5 +70,6 @@ def validate(
                         "estimator": e.name, "estimate": e.value, "lo": e.lo, "hi": e.hi,
                         "truth": v, "error": e.value - v, "covered": e.lo <= v <= e.hi,
                         "ess": n_eff, "n": len(d), "unsupported": miss,
+                        "logged_value": float(d.reward.mean()),
                     })  # fmt: skip
     return rows
