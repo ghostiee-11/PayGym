@@ -40,3 +40,12 @@
 
 ![herding](herding_ipl.png)
 - Regret against the static best is larger than against the oracle because the static best ignores the capacity penalty, so it is optimistic under load.
+
+Herding check over 5 seeds (workflow `p2-herding`), surge window, mean [min, max]:
+
+| policy | traffic share on degraded G0 | mean backup capacity factor |
+|---|---|---|
+| static_priority | 0.93 [0.93, 0.93] | 1.000 [1.000, 1.000] |
+| sr_window | 0.64 [0.63, 0.64] | 0.968 [0.967, 0.968] |
+| sw_ucb | 0.44 [0.39, 0.47] | 0.978 [0.977, 0.979] |
+| d_ts | 0.13 [0.12, 0.13] | 0.995 [0.994, 0.996] |
