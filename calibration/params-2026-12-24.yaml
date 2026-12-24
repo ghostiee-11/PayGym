@@ -1,0 +1,154 @@
+source: NPCI UPI ecosystem statistics, remitter banks (data/npci_manifest.csv)
+fit_months:
+- 2024-12
+- 2025-12
+held_out_months:
+- 2026-01
+- 2026-11
+noise_floor_pp: 0.8903
+errors_pp:
+  fit:
+    n: 260.0
+    weighted_mae_pp: 0.7964
+    median_pp: 0.7269
+    p90_pp: 2.0729
+    max_pp: 6.3069
+  fit_demeaned:
+    n: 260.0
+    weighted_mae_pp: 0.4669
+    median_pp: 0.4314
+    p90_pp: 1.6086
+    max_pp: 6.3723
+  held_out:
+    n: 220.0
+    weighted_mae_pp: 2.4246
+    median_pp: 2.2411
+    p90_pp: 5.8442
+    max_pp: 11.6851
+  held_out_demeaned:
+    n: 220.0
+    weighted_mae_pp: 1.1343
+    median_pp: 0.8515
+    p90_pp: 3.0106
+    max_pp: 8.6545
+issuers:
+- bank: state bank of india
+  weight: 0.28564
+  bd: 0.06734
+  td: 0.00551
+  bd_sd: 0.00686
+  td_sd: 0.00193
+- bank: hdfc bank
+  weight: 0.08508
+  bd: 0.05342
+  td: 0.00047
+  bd_sd: 0.00607
+  td_sd: 0.00037
+- bank: bank of baroda
+  weight: 0.07282
+  bd: 0.09167
+  td: 0.00096
+  bd_sd: 0.00729
+  td_sd: 0.00075
+- bank: union bank of india
+  weight: 0.06648
+  bd: 0.07645
+  td: 0.00272
+  bd_sd: 0.00608
+  td_sd: 0.00245
+- bank: punjab national bank
+  weight: 0.06013
+  bd: 0.09145
+  td: 0.0028
+  bd_sd: 0.00948
+  td_sd: 0.00222
+- bank: kotak mahindra bank
+  weight: 0.05325
+  bd: 0.08661
+  td: 0.00086
+  bd_sd: 0.01121
+  td_sd: 0.00099
+- bank: canara bank
+  weight: 0.05192
+  bd: 0.07559
+  td: 0.00354
+  bd_sd: 0.00559
+  td_sd: 0.00231
+- bank: axis bank
+  weight: 0.04994
+  bd: 0.05584
+  td: 0.0004
+  bd_sd: 0.00664
+  td_sd: 0.00092
+- bank: icici bank
+  weight: 0.0406
+  bd: 0.04275
+  td: 0.00088
+  bd_sd: 0.00455
+  td_sd: 0.00131
+- bank: indian bank
+  weight: 0.03447
+  bd: 0.07671
+  td: 0.00163
+  bd_sd: 0.00703
+  td_sd: 0.00093
+- bank: india post payments bank
+  weight: 0.03418
+  bd: 0.12998
+  td: 0.00895
+  bd_sd: 0.01479
+  td_sd: 0.01036
+- bank: airtel payments bank
+  weight: 0.03361
+  bd: 0.15357
+  td: 0.00398
+  bd_sd: 0.02085
+  td_sd: 0.00585
+- bank: bank of india
+  weight: 0.03341
+  bd: 0.06781
+  td: 0.0102
+  bd_sd: 0.00496
+  td_sd: 0.01125
+- bank: indian overseas bank
+  weight: 0.01738
+  bd: 0.07162
+  td: 0.00591
+  bd_sd: 0.00549
+  td_sd: 0.00498
+- bank: central bank of india
+  weight: 0.01611
+  bd: 0.10283
+  td: 0.00666
+  bd_sd: 0.02487
+  td_sd: 0.0022
+- bank: uco bank
+  weight: 0.01488
+  bd: 0.09082
+  td: 0.00275
+  bd_sd: 0.00925
+  td_sd: 0.00187
+- bank: federal bank
+  weight: 0.01444
+  bd: 0.07395
+  td: 0.0012
+  bd_sd: 0.00816
+  td_sd: 0.00149
+- bank: fino payments bank
+  weight: 0.01224
+  bd: 0.12791
+  td: 0.00736
+  bd_sd: 0.02988
+  td_sd: 0.00587
+- bank: bank of maharashtra
+  weight: 0.01182
+  bd: 0.06915
+  td: 0.00185
+  bd_sd: 0.00532
+  td_sd: 0.0015
+- bank: indusind bank
+  weight: 0.01159
+  bd: 0.10932
+  td: 0.00281
+  bd_sd: 0.01065
+  td_sd: 0.00198
