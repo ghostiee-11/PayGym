@@ -27,9 +27,12 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-13g | Three failure classes: gateway-caused, issuer-technical, user-caused | Only the first is fixable by routing; the second needs its own class once TD maps there | Two classes (gateway vs everything else) |
 | D-13h | Gateway×issuer interaction is a stated assumption, swept in P4, not "calibrated" | Its only public source is thin (one vendor claim so far), and it is the term that gives routing its value | Claiming it is calibrated; hiding it |
 | D-13i | Quote outage-history spans as actually collected | Statuspage's `incidents.json` returns only recent incidents; claiming "2 years" without checking would be false | Assuming a span before the P0 audit |
-| D-13c | Status-page incident histories calibrate outage frequency and duration | The only public, per-gateway, time-stamped outage record | Hand-picked outage rates |
+| D-13j | NPCI files are downloaded by hand and verified by SHA-256; `paygym data fetch` never requests NPCI | NPCI's CDN refuses automated requests, and PayGym does not work around access controls | Scraping with a browser user agent |
+| D-13k | The IPL collapse shape comes from published incident accounts, not NPCI monthly TD | Monthly TD is 0.0 to 0.6% and averages away 90-second collapses | Deriving acute events from monthly averages |
+| D-13l | Ask NPCI in writing for permission to link to its statistics pages and publish derived tables | Its terms require written permission for internal links | Linking without asking |
+| D-13c | Status-page incident histories calibrate outage frequency and duration, pooled across providers with a per-provider effect. Revised 2026-12-24 | The P0 audit found thin public history: Razorpay exposes no history, Juspay has 9 production incidents since 2024, Statuspage APIs cap at 50 incidents. Pooling is the only way to fit a duration distribution | Fitting per gateway (too few incidents); hand-picked outage rates |
 | D-13d | Official status pages are the primary source; aggregators only cross-check | Aggregator counts disagree with each other | Fitting on aggregator data |
-| D-13e | Commit derived parameters and small processed tables only; raw data is re-fetchable, with a manifest and SHA-256 | Respects source licences and keeps the repo small, while staying reproducible | Committing raw scrapes |
+| D-13e | Commit derived parameters and small processed tables only, except NPCI: its raw and processed tables stay local, only fitted parameters are committed. Revised 2026-12-24 | NPCI terms grant no data licence and prohibit caching; other sources allow derived tables with attribution | Committing raw scrapes; committing NPCI tables |
 | D-13f | Validate the calibration on held-out later months | Shows the fit is not overfit to one month | In-sample validation only |
 
 ## Engine and performance
