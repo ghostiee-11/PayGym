@@ -4,6 +4,7 @@
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Rng {
     s: [u64; 4],
+    spare: Option<f64>, // Box-Muller makes normals in pairs
 }
 
 impl Rng {
@@ -19,6 +20,7 @@ impl Rng {
         };
         Rng {
             s: [next(), next(), next(), next()],
+            spare: None,
         }
     }
 
@@ -45,10 +47,16 @@ impl Rng {
         (self.uniform() * n as f64) as usize % n.max(1)
     }
 
-    /// Standard normal by Box-Muller.
+    /// Standard normal by Box-Muller; the pair's second value is kept for the next call.
     pub fn normal(&mut self) -> f64 {
+        if let Some(z) = self.spare.take() {
+            return z;
+        }
         let u = 1.0 - self.uniform(); // (0, 1]
-        (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * self.uniform()).cos()
+        let r = (-2.0 * u.ln()).sqrt();
+        let (sin, cos) = (std::f64::consts::TAU * self.uniform()).sin_cos();
+        self.spare = Some(r * sin);
+        r * cos
     }
 
     /// Gamma(shape, 1) by Marsaglia and Tsang (2000), boosted for shape < 1.
@@ -66,7 +74,8 @@ impl Rng {
                 continue;
             }
             let u = 1.0 - self.uniform();
-            if u.ln() < 0.5 * x * x + d - d * v + d * v.ln() {
+            if u < 1.0 - 0.0331 * x.powi(4) || u.ln() < 0.5 * x * x + d - d * v + d * v.ln() {
+                // the first test is the paper's squeeze: it skips both logs most of the time
                 return d * v;
             }
         }

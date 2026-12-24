@@ -183,14 +183,26 @@ impl State {
                 let pick = rng.below(*draws);
                 let mut gateway = 0;
                 let mut sample = vec![0.0; g];
-                for d in 0..*draws {
-                    for i in 0..g {
+                // per gateway, once per decision: Beta(a, b), or (mean, sd) of its Normal stand-in
+                let post: Vec<(bool, f64, f64)> = (0..g)
+                    .map(|i| {
                         let (a, b) = (1.0 + s[i], 1.0 + n[i] - s[i]);
-                        sample[i] = if a.min(b) > 10.0 {
+                        if a.min(b) > 10.0 {
                             let var = a * b / ((a + b).powi(2) * (a + b + 1.0));
-                            a / (a + b) + var.sqrt() * rng.normal()
+                            (true, a / (a + b), var.sqrt())
                         } else {
-                            rng.beta(a, b)
+                            (false, a, b)
+                        }
+                    })
+                    .collect();
+                for d in 0..*draws {
+                    for (i, &(normal, x, y)) in post.iter().enumerate() {
+                        sample[i] = if !eligible[i] {
+                            f64::NEG_INFINITY // never wins; skip the draw
+                        } else if normal {
+                            x + y * rng.normal()
+                        } else {
+                            rng.beta(x, y)
                         };
                     }
                     let w = argmax(&sample, eligible);
