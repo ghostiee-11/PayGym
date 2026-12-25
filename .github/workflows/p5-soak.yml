@@ -3,6 +3,13 @@ name: p5-soak
 # Manual run: router memory over 24 hours of event time, one job per policy, then report.
 on:
   workflow_dispatch:
+    inputs:
+      hours:
+        description: simulated hours per run
+        default: "24"
+      policies:
+        description: JSON list of policies
+        default: '["sr_window", "d_ts", "sw_ucb"]'
 
 permissions:
   contents: read
@@ -12,14 +19,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        policy: [sr_window, d_ts, sw_ucb]
+        policy: ${{ fromJSON(inputs.policies) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: cargo build --release --locked
-      - run: uv run --locked python experiments/p5_soak.py run ${{ matrix.policy }} out
+      - env:
+          POLICY: ${{ matrix.policy }}
+          HOURS: ${{ inputs.hours }}
+        run: uv run --locked python experiments/p5_soak.py run "$POLICY" out "$HOURS"
       - uses: actions/upload-artifact@v4
         with:
           name: soak-${{ matrix.policy }}
