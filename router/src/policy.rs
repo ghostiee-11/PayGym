@@ -18,6 +18,9 @@ pub enum Config {
     DTs {
         gamma: f64,
         draws: usize,
+        /// Draws are shared by a key's requests within one tick of event time, as the Python
+        /// policy shares them within a bucket (D-37b); 0 draws fresh for every request.
+        tick_s: f64,
     },
     SwUcb {
         window_s: f64,
@@ -53,6 +56,7 @@ impl Config {
                 s: vec![0.0; g],
                 n: vec![0.0; g],
                 t: 0.0,
+                cache: None,
             },
             Config::SwUcb { window_s, .. } => {
                 let k = (window_s.round() as usize).max(1);
@@ -78,6 +82,7 @@ pub enum State {
         s: Vec<f64>,
         n: Vec<f64>,
         t: f64,
+        cache: Option<Draws>,
     },
     SwUcb {
         ring: Vec<Vec<(f64, f64)>>,
@@ -85,6 +90,17 @@ pub enum State {
         n: Vec<f64>,
         sec: i64,
     },
+}
+
+/// One tick's posterior draws for one key: each draw's winner, and their shares.
+/// ponytail: one entry per key, so alternating eligibility patterns redraw every request;
+/// key by pattern if real traffic does that.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Draws {
+    tick: i64,
+    eligible: Vec<bool>,
+    winners: Vec<u32>,
+    propensity: Vec<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -109,11 +125,53 @@ fn one_hot(g: usize, len: usize) -> Vec<f64> {
     p
 }
 
+/// `draws` posterior samples over the eligible gateways: each sample's winner and the
+/// share of samples each gateway wins.
+fn draw(s: &[f64], n: &[f64], eligible: &[bool], draws: usize, rng: &mut Rng, tick: i64) -> Draws {
+    let g = eligible.len();
+    // per gateway, once: Beta(a, b), or (mean, sd) of its Normal stand-in
+    let post: Vec<(bool, f64, f64)> = (0..g)
+        .map(|i| {
+            let (a, b) = (1.0 + s[i], 1.0 + n[i] - s[i]);
+            if a.min(b) > 10.0 {
+                let var = a * b / ((a + b).powi(2) * (a + b + 1.0));
+                (true, a / (a + b), var.sqrt())
+            } else {
+                (false, a, b)
+            }
+        })
+        .collect();
+    let mut sample = vec![0.0; g];
+    let mut wins = vec![0usize; g];
+    let winners = (0..draws)
+        .map(|_| {
+            for (i, &(normal, x, y)) in post.iter().enumerate() {
+                sample[i] = if !eligible[i] {
+                    f64::NEG_INFINITY // never wins; skip the draw
+                } else if normal {
+                    x + y * rng.normal()
+                } else {
+                    rng.beta(x, y)
+                };
+            }
+            let w = argmax(&sample, eligible);
+            wins[w] += 1;
+            w as u32
+        })
+        .collect();
+    Draws {
+        tick,
+        eligible: eligible.to_vec(),
+        winners,
+        propensity: wins.iter().map(|&w| w as f64 / draws as f64).collect(),
+    }
+}
+
 impl State {
     /// Discounted TS forgets by gamma per second; SW-UCB drops seconds that left the window.
     fn advance(&mut self, cfg: &Config, ts: f64) {
         match (self, cfg) {
-            (State::DTs { s, n, t }, Config::DTs { gamma, .. }) if ts > *t => {
+            (State::DTs { s, n, t, .. }, Config::DTs { gamma, .. }) if ts > *t => {
                 let f = gamma.powf(ts - *t);
                 s.iter_mut().chain(n.iter_mut()).for_each(|x| *x *= f);
                 *t = ts;
@@ -176,45 +234,19 @@ impl State {
                     propensity: p,
                 }
             }
-            (State::DTs { s, n, .. }, Config::DTs { draws, .. }) => {
+            (State::DTs { s, n, cache, .. }, Config::DTs { draws, tick_s, .. }) => {
                 // `draws` posterior samples; the propensity is the exact share each gateway
-                // wins, and the transaction takes one sample at random (D-24).
-                let mut wins = vec![0usize; g];
-                let pick = rng.below(*draws);
-                let mut gateway = 0;
-                let mut sample = vec![0.0; g];
-                // per gateway, once per decision: Beta(a, b), or (mean, sd) of its Normal stand-in
-                let post: Vec<(bool, f64, f64)> = (0..g)
-                    .map(|i| {
-                        let (a, b) = (1.0 + s[i], 1.0 + n[i] - s[i]);
-                        if a.min(b) > 10.0 {
-                            let var = a * b / ((a + b).powi(2) * (a + b + 1.0));
-                            (true, a / (a + b), var.sqrt())
-                        } else {
-                            (false, a, b)
-                        }
-                    })
-                    .collect();
-                for d in 0..*draws {
-                    for (i, &(normal, x, y)) in post.iter().enumerate() {
-                        sample[i] = if !eligible[i] {
-                            f64::NEG_INFINITY // never wins; skip the draw
-                        } else if normal {
-                            x + y * rng.normal()
-                        } else {
-                            rng.beta(x, y)
-                        };
-                    }
-                    let w = argmax(&sample, eligible);
-                    wins[w] += 1;
-                    if d == pick {
-                        gateway = w;
-                    }
+                // wins, and the transaction takes the winner of one sample at random (D-24).
+                let tick = (ts / tick_s).floor() as i64; // tick_s 0: inf or NaN, never reused
+                let fresh = matches!(cache, Some(c) if *tick_s > 0.0 && c.tick == tick
+                    && c.eligible == eligible);
+                if !fresh {
+                    *cache = Some(draw(s, n, eligible, *draws, rng, tick));
                 }
-                let propensity = wins.iter().map(|&w| w as f64 / *draws as f64).collect();
+                let c = cache.as_ref().unwrap();
                 Decision {
-                    gateway,
-                    propensity,
+                    gateway: c.winners[rng.below(*draws)] as usize,
+                    propensity: c.propensity.clone(),
                 }
             }
             (State::SwUcb { s, n, .. }, Config::SwUcb { xi, .. }) => {
@@ -341,6 +373,7 @@ mod tests {
             Config::DTs {
                 gamma: 0.99,
                 draws: 128,
+                tick_s: 0.0,
             },
             Config::SwUcb {
                 window_s: 60.0,
@@ -369,6 +402,7 @@ mod tests {
             Config::DTs {
                 gamma: 0.99,
                 draws: 64,
+                tick_s: 0.0,
             },
             Config::SwUcb {
                 window_s: 5.0,
@@ -391,6 +425,7 @@ mod tests {
         let cfg = Config::DTs {
             gamma: 1.0,
             draws: 100,
+            tick_s: 0.0,
         };
         let mut st = cfg.new_state(2);
         if let State::DTs { s, n, .. } = &mut st {
@@ -412,11 +447,35 @@ mod tests {
     }
 
     #[test]
+    fn ts_reuses_draws_within_a_tick() {
+        let cfg = Config::DTs {
+            gamma: 1.0,
+            draws: 64,
+            tick_s: 0.1,
+        };
+        let mut st = cfg.new_state(3);
+        let mut rng = Rng::new(5);
+        let tick = |st: &State| match st {
+            State::DTs { cache: Some(c), .. } => c.tick,
+            _ => -1,
+        };
+        let a = st.route(&cfg, 1.01, &ALL, &mut rng);
+        let b = st.route(&cfg, 1.09, &ALL, &mut rng);
+        assert_eq!((a.propensity, tick(&st)), (b.propensity, 10));
+        st.route(&cfg, 1.11, &ALL, &mut rng);
+        assert_eq!(tick(&st), 11); // new tick, new draws
+        let d = st.route(&cfg, 1.12, &[false, true, true], &mut rng);
+        assert_eq!(d.propensity[0], 0.0); // new eligibility, new draws
+        assert_ne!(d.gateway, 0);
+    }
+
+    #[test]
     fn discounting_is_stable_over_a_simulated_day() {
         // 24 h of one outcome per 10 ms: sums stay finite and near their steady state 1/(1-g)
         let cfg = Config::DTs {
             gamma: 0.99,
             draws: 8,
+            tick_s: 0.0,
         };
         let mut st = cfg.new_state(1);
         for t in 0..8_640_000u64 {

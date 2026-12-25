@@ -150,6 +150,7 @@ mod tests {
             Config::DTs {
                 gamma: 0.99,
                 draws: 64,
+                tick_s: 0.0,
             },
             3,
             2,
