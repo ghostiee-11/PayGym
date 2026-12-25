@@ -17,6 +17,7 @@ fn bench(c: &mut Criterion) {
             Config::DTs {
                 gamma: 0.99,
                 draws: 100,
+                tick_s: 0.0,
             },
         ),
         (
@@ -24,6 +25,23 @@ fn bench(c: &mut Criterion) {
             Config::DTs {
                 gamma: 0.99,
                 draws: 1000,
+                tick_s: 0.0,
+            },
+        ),
+        (
+            "d_ts_k100_cached",
+            Config::DTs {
+                gamma: 0.99,
+                draws: 100,
+                tick_s: 0.1,
+            },
+        ),
+        (
+            "d_ts_k1000_cached",
+            Config::DTs {
+                gamma: 0.99,
+                draws: 1000,
+                tick_s: 0.1,
             },
         ),
         (
