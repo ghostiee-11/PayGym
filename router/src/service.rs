@@ -33,7 +33,7 @@ struct Shard {
 }
 
 /// Remembered txn ids, sharded by id hash so they spread evenly whatever the policy's key.
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize)]
 struct Seen {
     ids: HashSet<u64>,
     order: VecDeque<u64>, // oldest first; evicted past `dedup_cap`
@@ -57,6 +57,17 @@ fn fnv1a(s: &str) -> u64 {
     })
 }
 
+impl Seen {
+    /// Sized at twice the cap: under half full, the table clears its tombstones in place
+    /// instead of doubling once they pile up (a late one-off jump the 72 h soak showed).
+    fn new(cap: usize) -> Self {
+        Seen {
+            ids: HashSet::with_capacity(2 * cap),
+            order: VecDeque::with_capacity(cap + 1),
+        }
+    }
+}
+
 impl Service {
     /// `dedup`: txn ids remembered in all, split evenly over the shards.
     pub fn new(
@@ -67,6 +78,7 @@ impl Service {
         seed: u64,
         dedup: usize,
     ) -> Self {
+        let cap = (dedup / n_shards).max(1);
         let shards = (0..n_shards as u64)
             .map(|i| {
                 Mutex::new(Shard {
@@ -79,9 +91,9 @@ impl Service {
             cfg,
             gateways,
             methods,
-            dedup_cap: (dedup / n_shards).max(1),
+            dedup_cap: cap,
             shards,
-            seen: (0..n_shards).map(|_| Mutex::default()).collect(),
+            seen: (0..n_shards).map(|_| Mutex::new(Seen::new(cap))).collect(),
         }
     }
 
@@ -172,19 +184,16 @@ impl Service {
 mod tests {
     use super::*;
 
+    fn s_cfg() -> Config {
+        Config::DTs {
+            gamma: 0.99,
+            draws: 64,
+            tick_s: 0.0,
+        }
+    }
+
     fn svc() -> Service {
-        Service::new(
-            Config::DTs {
-                gamma: 0.99,
-                draws: 64,
-                tick_s: 0.0,
-            },
-            3,
-            2,
-            4,
-            7,
-            1000,
-        )
+        Service::new(s_cfg(), 3, 2, 4, 7, 1000)
     }
 
     fn fb(id: &str, ts: f64, gateway: usize, success: bool) -> Feedback {
@@ -231,6 +240,25 @@ mod tests {
         }
         assert_eq!(one.feedback(&fb("a", 1.0, 0, true)), Ok(true)); // "a" was evicted
         assert_eq!(one.feedback(&fb("a", 1.0, 0, true)), Ok(false));
+    }
+
+    #[test]
+    fn dedup_tables_never_grow_under_churn() {
+        let s = Service::new(s_cfg(), 3, 2, 1, 7, 1000);
+        let size = |s: &Service| {
+            let seen = s.seen[0].lock().unwrap();
+            (seen.ids.capacity(), seen.order.capacity())
+        };
+        // capacity() is items plus free room: tombstones lower it, only a resize raises it
+        let start = size(&s);
+        for i in 0..200_000 {
+            s.feedback(&fb(&i.to_string(), 1.0, 0, true)).unwrap();
+            let now = size(&s);
+            assert!(
+                now.0 <= start.0 && now.1 == start.1,
+                "grew at {i}: {now:?} > {start:?}"
+            );
+        }
     }
 
     #[test]
