@@ -4,6 +4,7 @@ import subprocess
 import time
 import urllib.request
 
+import numpy as np
 import pytest
 
 from paygym.env.engine import run
@@ -76,6 +77,10 @@ def test_router_restores_state_after_hard_kill_and_shutdown(tmp_path):
         proc.wait()
         proc = _start(port, snap)
         assert attempts() == 30
+        pol = RemotePolicy(url=f"127.0.0.1:{port}")  # a client attaching resumes the clock
+        pol.reset(np.random.SeedSequence(0), 3)
+        assert pol.t0 == 29 * 0.1
+        pol.close()
     finally:
         proc.kill()
         proc.wait()

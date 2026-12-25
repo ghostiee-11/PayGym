@@ -81,7 +81,10 @@ class RemotePolicy:
         for _ in range(200):  # wait up to 10 s for the listener
             try:
                 self.conn.request("GET", "/v1/health/gateways")
-                self.conn.getresponse().read()
+                health = json.loads(self.conn.getresponse().read())
+                # a restored router has seen later event time: start after it, or its
+                # discounts and windows would stall until event time caught up
+                self.t0 = max(self.t0, health["clock"])
                 return
             except OSError:
                 self.conn.close()
@@ -117,7 +120,7 @@ class RemotePolicy:
         key = self.txn_key[fb.txn_id[o]]
         body = [
             {
-                "txn_id": f"{self.t0:g}:{t}",
+                "txn_id": f"{self.t0!r}:{t}",
                 "ts": ts,
                 "issuer": i,
                 "method": m,
