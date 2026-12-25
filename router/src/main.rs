@@ -97,6 +97,21 @@ async fn health(State(app): State<Arc<App>>) -> Json<Value> {
     Json(json!({"policy": app.svc.cfg, "gateways": g}))
 }
 
+/// Exporter output plus the policy's own per-gateway view, computed at scrape time so the
+/// hot path pays nothing. Attempts are the policy's windowed or discounted counts.
+async fn metrics(State(app): State<Arc<App>>) -> String {
+    let mut out = app.prom.render();
+    let h = app.svc.health();
+    for (name, pick) in [("attempts", 1), ("successes", 0)] {
+        out += &format!("# TYPE router_gateway_{name} gauge\n");
+        for (g, &(s, n)) in h.iter().enumerate() {
+            let v = if pick == 1 { n } else { s };
+            out += &format!("router_gateway_{name}{{gateway=\"{g}\"}} {v}\n");
+        }
+    }
+    out
+}
+
 fn write_snapshot(app: &App) -> Result<String, String> {
     let path = app.snapshot.as_ref().ok_or("started without --snapshot")?;
     let tmp = format!("{path}.tmp");
@@ -113,7 +128,7 @@ async fn snapshot(State(app): State<Arc<App>>) -> Res<Value> {
 fn usage() -> ! {
     eprintln!(
         "usage: paygym-router [--policy sr_window|d_ts|sw_ucb] [--gateways 5] [--methods 4]\n  \
-         [--port 8080] [--shards 64] [--seed 0] [--snapshot PATH] [--dedup 1000000]\n  \
+         [--host 127.0.0.1] [--port 8080] [--shards 64] [--seed 0] [--snapshot PATH] [--dedup 1000000]\n  \
          [--gamma 0.99] [--draws 128] [--tick-s 0.1] [--window-s 60] [--xi 0.6]\n  \
          [--bucket-size 100] [--max-buckets 10] [--hedging 0.05]\n\
          A snapshot file that exists is restored at start and overrides the policy flags."
@@ -124,8 +139,9 @@ fn usage() -> ! {
 #[tokio::main]
 async fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    const FLAGS: [&str; 16] = [
+    const FLAGS: [&str; 17] = [
         "--policy",
+        "--host",
         "--gateways",
         "--methods",
         "--port",
@@ -206,16 +222,14 @@ async fn main() {
         .route("/v1/feedback", post(feedback))
         .route("/v1/health/gateways", get(health))
         .route("/v1/admin/snapshot", post(snapshot))
-        .route(
-            "/metrics",
-            get(|State(a): State<Arc<App>>| async move { a.prom.render() }),
-        )
+        .route("/metrics", get(metrics))
         .with_state(app.clone());
+    let host = arg(&args, "host", "127.0.0.1".to_string()); // 0.0.0.0 in a container
     let port: u16 = arg(&args, "port", 8080);
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
+    let listener = tokio::net::TcpListener::bind((host.as_str(), port))
         .await
         .unwrap();
-    eprintln!("{} listening on 127.0.0.1:{port}", app.svc.cfg.name());
+    eprintln!("{} listening on {host}:{port}", app.svc.cfg.name());
     axum::serve(listener, router)
         .with_graceful_shutdown(async {
             use tokio::signal::unix::{SignalKind, signal};
