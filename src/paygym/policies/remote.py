@@ -31,6 +31,8 @@ class RemotePolicy:
     def __init__(self, policy: str = "d_ts", url: str | None = None, **flags: float) -> None:
         self.policy, self.url, self.flags = policy, url, flags
         self.name = f"rust_{policy}"
+        # added to event time and txn ids: lets runs follow each other on one long-lived router
+        self.t0 = 0.0
         self.proc: subprocess.Popen[bytes] | None = None
         self.conn: http.client.HTTPConnection | None = None
         atexit.register(self.close)
@@ -95,7 +97,7 @@ class RemotePolicy:
         body = [
             {"ts": t, "issuer": i, "method": m} | ({} if ok else {"eligible": e})
             for t, i, m, ok, e in zip(
-                ctx.ts.tolist(),
+                (ctx.ts + self.t0).tolist(),
                 ctx.issuer.tolist(),
                 ctx.method.tolist(),
                 all_ok.tolist(),
@@ -114,10 +116,17 @@ class RemotePolicy:
         o = np.argsort(fb.matured_ts, kind="stable")  # same order the Python policies use
         key = self.txn_key[fb.txn_id[o]]
         body = [
-            {"txn_id": str(t), "ts": ts, "issuer": i, "method": m, "gateway": g, "success": s}
+            {
+                "txn_id": f"{self.t0:g}:{t}",
+                "ts": ts,
+                "issuer": i,
+                "method": m,
+                "gateway": g,
+                "success": s,
+            }
             for t, ts, (i, m), g, s in zip(
                 fb.txn_id[o].tolist(),
-                fb.matured_ts[o].tolist(),
+                (fb.matured_ts[o] + self.t0).tolist(),
                 key.tolist(),
                 fb.action[o].tolist(),
                 fb.outcome[o].tolist(),
