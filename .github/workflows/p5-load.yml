@@ -1,0 +1,25 @@
+name: p5-load
+
+# Manual run: k6 load test of the Rust router against the FastAPI build, one runner.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: grafana/setup-k6-action@v1
+      - run: cargo build --release --locked
+      - run: uv run --locked --extra serve python experiments/p5_load.py && cat docs/results/load.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: load
+          path: |
+            docs/results/load.md
+            docs/results/load.json
