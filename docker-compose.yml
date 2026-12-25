@@ -1,0 +1,30 @@
+# Router, simulator driver, Prometheus and Grafana. `docker compose up --build`, then open
+# http://localhost:3000 (dashboard "PayGym router"). The driver replays flapping-v1 at tenth
+# traffic about 200x faster than real time, so one 30 min scenario run takes about 10 s.
+services:
+  router:
+    build: {context: ., target: router}
+    # gateways and methods must match the scenario: 6 gateways, 5 methods in every v1 scenario
+    command: [--host, 0.0.0.0, --policy, d_ts, --gateways, "6", --methods, "5",
+              --snapshot, /data/router.json]
+    volumes: [router-data:/data]
+    ports: ["8080:8080"]
+  sim:
+    build: {context: ., target: sim}
+    command: [router:8080, flapping-v1]
+    depends_on: [router]
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes: [./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"  # read-only viewer without login, local demo only
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/router.json
+    volumes: [./docker/grafana:/etc/grafana/provisioning/dashboards:ro,
+              ./docker/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro]
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+volumes:
+  router-data:
