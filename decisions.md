@@ -93,6 +93,7 @@ This log records every decision, why it was made, and the main alternative rejec
 | D-37 | Measured with k6 + Criterion; numbers published with hardware | Credible, reproducible latency claims | Hand-wavy "fast" |
 | D-37a | Headline router number is max throughput at p99 ≤ 5 ms under a hard load (200 gateways × 50 cells, TS with K = 100/1000 draws, concurrent feedback), compared against a FastAPI build of the same policies | p99 < 10 ms at 2k RPS for a bandit lookup is easy in any language, so it proved nothing; a same-hardware comparison does | "p99 < 10 ms at 2k RPS" alone |
 | D-37b | Both routers share D-TS posterior draws per (key, eligibility) within a 0.1 s tick of event time (`--tick-s`); the propensity stays the exact share of those draws | Fresh K x G Beta draws per request cost 1.2 ms (K = 100) and 15 ms (K = 1000) at 200 gateways, over the p99 budget before HTTP; the Python policy already shares draws within a simulator bucket, so this matches the reference | Fresh draws per request (misses the budget); a Normal approximation everywhere (changes the policy) |
+| D-37c | Docker Compose runs the router, a simulator driver, Prometheus and Grafana; the per-gateway panels read the policy's own windowed or discounted counts, rendered at scrape time. The Redpanda streaming profile is dropped | Shows the router in production shape with no cost on the routing path; the driver already streams the simulator into the router over HTTP, so Kafka would add a dependency and show nothing new | Per-decision labelled counters (a registry lookup per route); a Redpanda replay profile |
 
 ## Data
 | ID | Decision | Why | Rejected |
@@ -177,6 +178,7 @@ This log records every decision, why it was made, and the main alternative rejec
 | `src/paygym/dashboard/app.py` | Panel live dashboard (D-47) |
 | `src/paygym/cli.py` | `paygym run`, `paygym ope`, `paygym ope plan`, `paygym report`, `paygym paper reproduce` |
 | `router/` | Rust axum service: api, state shards, 3 policies, snapshot, metrics (D-30 to D-37) |
+| `Dockerfile`, `docker-compose.yml`, `docker/` | Router and driver images, Prometheus and Grafana config, `check.sh` smoke test run in CI (D-37c) |
 | `router-py/` | The same 3 policies in FastAPI, used only as the benchmark comparison and fallback (D-37a) |
 | `adapters/juspay/` | Compose file + config to run the real decision-engine as a service (D-43) |
 | `tests/unit`, `property`, `statistical`, `determinism`, `integration` | One folder per kind of guarantee (D-56) |

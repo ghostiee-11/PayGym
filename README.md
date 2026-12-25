@@ -33,6 +33,14 @@ if __name__ == "__main__":
 
 Scenarios: `paygym.list_scenarios()`. Each has a card in [docs/scenarios/](docs/scenarios/) and pins a calibration snapshot ([docs/calibration.md](docs/calibration.md)). A Gymnasium environment is in `paygym.gym.PayGymEnv` (`pip install paygym[gym]`).
 
+## Rust router demo
+
+```bash
+docker compose up --build
+```
+
+Starts the Rust router (`router/`, Discounted Thompson sampling), a driver that replays the flapping-gateway scenario through it about 200x faster than real time, Prometheus, and Grafana at http://localhost:3000 with the "PayGym router" dashboard: each gateway's estimated success rate and traffic share, throughput and route latency. `docker compose stop` saves the router's state and the next start restores it.
+
 ## Development
 
 ```bash
