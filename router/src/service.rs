@@ -30,7 +30,12 @@ pub struct Feedback {
 struct Shard {
     states: HashMap<u64, State>,
     rng: Rng,
-    seen: HashSet<u64>,
+}
+
+/// Remembered txn ids, sharded by id hash so they spread evenly whatever the policy's key.
+#[derive(Serialize, Deserialize, Default)]
+struct Seen {
+    ids: HashSet<u64>,
     order: VecDeque<u64>, // oldest first; evicted past `dedup_cap`
 }
 
@@ -41,6 +46,7 @@ pub struct Service {
     pub methods: u32,
     dedup_cap: usize,
     shards: Vec<Mutex<Shard>>,
+    seen: Vec<Mutex<Seen>>,
 }
 
 /// 64-bit FNV-1a: 8 bytes per remembered id instead of the string. Two ids collide with
@@ -66,8 +72,6 @@ impl Service {
                 Mutex::new(Shard {
                     states: HashMap::new(),
                     rng: Rng::new(seed.wrapping_add(i)),
-                    seen: HashSet::new(),
-                    order: VecDeque::new(),
                 })
             })
             .collect();
@@ -77,6 +81,7 @@ impl Service {
             methods,
             dedup_cap: (dedup / n_shards).max(1),
             shards,
+            seen: (0..n_shards).map(|_| Mutex::default()).collect(),
         }
     }
 
@@ -117,17 +122,22 @@ impl Service {
         if f.gateway >= self.gateways {
             return Err(format!("gateway {} >= {}", f.gateway, self.gateways));
         }
-        let mut sh = self.shard(key); // one txn always maps to one key, so one shard
         let id = fnv1a(&f.txn_id);
-        if !sh.seen.insert(id) {
-            return Ok(false);
-        }
-        sh.order.push_back(id);
-        if sh.order.len() > self.dedup_cap {
-            let old = sh.order.pop_front().unwrap();
-            sh.seen.remove(&old);
-        }
-        sh.states
+        {
+            let mut seen = self.seen[(id % self.seen.len() as u64) as usize]
+                .lock()
+                .unwrap();
+            if !seen.ids.insert(id) {
+                return Ok(false);
+            }
+            seen.order.push_back(id);
+            if seen.order.len() > self.dedup_cap {
+                let old = seen.order.pop_front().unwrap();
+                seen.ids.remove(&old);
+            }
+        } // released before the state lock: never two locks at once
+        self.shard(key)
+            .states
             .entry(key)
             .or_insert_with(|| self.cfg.new_state(self.gateways))
             .feedback(&self.cfg, f.ts, f.gateway, f.success);
@@ -212,9 +222,15 @@ mod tests {
         for id in ["a", "b", "c"] {
             s.feedback(&fb(id, 1.0, 0, true)).unwrap();
         }
-        let sh = s.shard(s.cfg.key(1, 0, 2));
-        assert_eq!((sh.seen.len(), sh.order.len()), (2, 2));
-        assert!(!sh.seen.contains(&fnv1a("a")));
+        let held: usize = s.seen.iter().map(|m| m.lock().unwrap().ids.len()).sum();
+        assert!(held <= 2 * s.seen.len()); // at most dedup_cap per id shard
+        s.dedup_cap = 1;
+        let one = Service::new(s.cfg.clone(), 3, 2, 1, 7, 1); // one id shard: strict FIFO
+        for id in ["a", "b"] {
+            one.feedback(&fb(id, 1.0, 0, true)).unwrap();
+        }
+        assert_eq!(one.feedback(&fb("a", 1.0, 0, true)), Ok(true)); // "a" was evicted
+        assert_eq!(one.feedback(&fb("a", 1.0, 0, true)), Ok(false));
     }
 
     #[test]
