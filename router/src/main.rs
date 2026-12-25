@@ -188,6 +188,14 @@ async fn main() {
         ),
     };
     let prom = PrometheusBuilder::new().install_recorder().unwrap();
+    let upkeep = prom.clone();
+    tokio::spawn(async move {
+        loop {
+            // without this, histogram samples pile up until a scrape (exporter docs)
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            upkeep.run_upkeep();
+        }
+    });
     let app = Arc::new(App {
         svc,
         prom,
