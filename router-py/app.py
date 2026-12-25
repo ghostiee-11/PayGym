@@ -39,14 +39,34 @@ class Feedback(BaseModel):
     success: bool
 
 
-def make_app(policy: str, gateways: int, issuers: int, seed: int = 0, **params) -> FastAPI:
+def make_app(
+    policy: str, gateways: int, issuers: int, seed: int = 0, tick_s: float = 0.1, **params
+) -> FastAPI:
     cls = {"sr_window": SRWindow, "d_ts": DiscountedTS, "sw_ucb": SlidingWindowUCB}[policy]
     pol = cls(**params)
     pol.reset(np.random.SeedSequence(seed), gateways)
     seen: set[str] = set()
     order: deque[str] = deque()
     cap = 100_000  # txn ids remembered, as in Rust
+    draws: dict[tuple[int, bytes], tuple[int, np.ndarray, list[float]]] = {}
     app = FastAPI()
+
+    def shared_draws(r: RouteReq, el: np.ndarray) -> dict:
+        """D-TS draws shared by a cell's requests within one tick, as in Rust (D-37b)."""
+        assert isinstance(pol, DiscountedTS)
+        cell = r.issuer * len(METHODS) + r.method
+        pol._grow(cell + 1)
+        pol._decay(r.ts)
+        key, tick = (cell, el.tobytes()), math.floor(r.ts / tick_s)
+        hit = draws.get(key)
+        if hit is None or hit[0] != tick:
+            a, b = pol._ab(np.array([cell]))
+            win = np.where(el, pol._draw(a, b)[:, 0, :], -np.inf).argmax(axis=1)
+            hit = (tick, win, (np.bincount(win, minlength=gateways) / pol.draws).tolist())
+            if len(draws) > 10_000:  # bounded: eligibility patterns come from clients
+                draws.clear()
+            draws[key] = hit
+        return {"gateway": int(hit[1][pol.rng.integers(pol.draws)]), "propensity": hit[2]}
 
     def check(ts: float, issuer: int, method: int) -> None:
         if not math.isfinite(ts) or ts < 0 or not 0 <= issuer < issuers:
@@ -61,6 +81,9 @@ def make_app(policy: str, gateways: int, issuers: int, seed: int = 0, **params) 
             check(r.ts, r.issuer, r.method)
             if r.eligible is not None and (len(r.eligible) != gateways or not any(r.eligible)):
                 raise HTTPException(400, "eligible needs one entry per gateway and one true")
+        if isinstance(pol, DiscountedTS) and tick_s > 0:
+            out = [shared_draws(r, np.array(r.eligible or [True] * gateways, bool)) for r in reqs]
+            return out if isinstance(body, list) else out[0]
         n = len(reqs)
         ids = np.arange(n)  # per-call ids: the policies' txn bookkeeping stays this small
         el = np.array([r.eligible or [True] * gateways for r in reqs], bool)
@@ -135,11 +158,14 @@ if __name__ == "__main__":
     a.add_argument("--issuers", type=int, default=1000)
     a.add_argument("--port", type=int, default=8081)
     a.add_argument("--seed", type=int, default=0)
+    a.add_argument("--tick-s", type=float, default=0.1)  # d_ts draw sharing; 0 turns it off
     policy_flags = {"gamma": float, "draws": int, "window_s": float, "xi": float,
                     "bucket_size": int, "max_buckets": int, "hedging": float}  # fmt: skip
     for k, t in policy_flags.items():  # as in Rust; unset ones keep the Python defaults
         a.add_argument(f"--{k.replace('_', '-')}", type=t)
     args = vars(a.parse_args())
     params = {k: args[k] for k in policy_flags if args[k] is not None}
-    app = make_app(args["policy"], args["gateways"], args["issuers"], args["seed"], **params)
+    app = make_app(
+        args["policy"], args["gateways"], args["issuers"], args["seed"], args["tick_s"], **params
+    )
     uvicorn.run(app, host="127.0.0.1", port=args["port"], log_level="warning")
