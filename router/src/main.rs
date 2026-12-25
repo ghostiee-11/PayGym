@@ -94,7 +94,7 @@ async fn health(State(app): State<Arc<App>>) -> Json<Value> {
             json!({"gateway": i, "successes": s, "attempts": n, "success_rate": rate})
         })
         .collect();
-    Json(json!({"policy": app.svc.cfg, "gateways": g}))
+    Json(json!({"policy": app.svc.cfg, "clock": app.svc.clock(), "gateways": g}))
 }
 
 /// Exporter output plus the policy's own per-gateway view, computed at scrape time so the

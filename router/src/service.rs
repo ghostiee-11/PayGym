@@ -6,6 +6,7 @@ use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 #[derive(Deserialize)]
 pub struct RouteReq {
@@ -47,6 +48,10 @@ pub struct Service {
     dedup_cap: usize,
     shards: Vec<Mutex<Shard>>,
     seen: Vec<Mutex<Seen>>,
+    /// Latest event time of an accepted request, as f64 bits (for ts >= 0 they order like the
+    /// numbers). A client attaching to a restored router starts after it.
+    #[serde(default)]
+    clock: AtomicU64,
 }
 
 /// 64-bit FNV-1a: 8 bytes per remembered id instead of the string. Two ids collide with
@@ -94,6 +99,7 @@ impl Service {
             dedup_cap: cap,
             shards,
             seen: (0..n_shards).map(|_| Mutex::new(Seen::new(cap))).collect(),
+            clock: AtomicU64::new(0),
         }
     }
 
@@ -105,6 +111,14 @@ impl Service {
             return Err(format!("method {method} >= {}", self.methods));
         }
         Ok(self.cfg.key(issuer, method, self.methods))
+    }
+
+    fn tick(&self, ts: f64) {
+        self.clock.fetch_max((ts + 0.0).to_bits(), Relaxed); // + 0.0 turns -0.0 into 0.0
+    }
+
+    pub fn clock(&self) -> f64 {
+        f64::from_bits(self.clock.load(Relaxed))
     }
 
     fn shard(&self, key: u64) -> std::sync::MutexGuard<'_, Shard> {
@@ -120,6 +134,7 @@ impl Service {
         if eligible.len() != self.gateways || !eligible.contains(&true) {
             return Err("eligible needs one entry per gateway and one true".into());
         }
+        self.tick(r.ts);
         let mut sh = self.shard(key);
         let Shard { states, rng, .. } = &mut *sh;
         let st = states
@@ -134,6 +149,7 @@ impl Service {
         if f.gateway >= self.gateways {
             return Err(format!("gateway {} >= {}", f.gateway, self.gateways));
         }
+        self.tick(f.ts);
         let id = fnv1a(&f.txn_id);
         {
             let mut seen = self.seen[(id % self.seen.len() as u64) as usize]
@@ -274,6 +290,10 @@ mod tests {
         assert!(s.route(&r).is_err());
         r.eligible = Some(vec![true; 2]);
         assert!(s.route(&r).is_err());
+        assert_eq!(s.clock(), 0.0); // rejected requests leave the clock alone
+        s.route(&req(-0.0)).unwrap(); // -0.0 bits would be the largest u64
+        s.route(&req(2.0)).unwrap();
+        assert_eq!(s.clock(), 2.0);
     }
 
     #[test]
@@ -285,6 +305,7 @@ mod tests {
                 .unwrap();
         }
         let r = Service::restore(&s.snapshot()).unwrap();
+        assert_eq!(r.clock(), 199.0);
         for t in 200..260 {
             assert_eq!(s.route(&req(t as f64)), r.route(&req(t as f64)));
         }
