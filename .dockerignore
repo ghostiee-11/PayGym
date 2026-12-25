@@ -1,0 +1,11 @@
+*
+!Cargo.toml
+!Cargo.lock
+!router
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+!experiments
+**/__pycache__
