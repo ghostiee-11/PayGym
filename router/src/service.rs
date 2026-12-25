@@ -30,8 +30,8 @@ pub struct Feedback {
 struct Shard {
     states: HashMap<u64, State>,
     rng: Rng,
-    seen: HashSet<String>,
-    order: VecDeque<String>, // oldest first; evicted past `dedup_cap`
+    seen: HashSet<u64>,
+    order: VecDeque<u64>, // oldest first; evicted past `dedup_cap`
 }
 
 #[derive(Serialize, Deserialize)]
@@ -43,9 +43,25 @@ pub struct Service {
     shards: Vec<Mutex<Shard>>,
 }
 
+/// 64-bit FNV-1a: 8 bytes per remembered id instead of the string. Two ids collide with
+/// odds near n^2 / 2^65 (3e-8 at a million), and a collision drops a real outcome as a resend.
+fn fnv1a(s: &str) -> u64 {
+    s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
 impl Service {
-    pub fn new(cfg: Config, gateways: usize, methods: u32, shards: usize, seed: u64) -> Self {
-        let shards = (0..shards as u64)
+    /// `dedup`: txn ids remembered in all, split evenly over the shards.
+    pub fn new(
+        cfg: Config,
+        gateways: usize,
+        methods: u32,
+        n_shards: usize,
+        seed: u64,
+        dedup: usize,
+    ) -> Self {
+        let shards = (0..n_shards as u64)
             .map(|i| {
                 Mutex::new(Shard {
                     states: HashMap::new(),
@@ -59,7 +75,7 @@ impl Service {
             cfg,
             gateways,
             methods,
-            dedup_cap: 100_000, // txn ids remembered per shard
+            dedup_cap: (dedup / n_shards).max(1),
             shards,
         }
     }
@@ -102,10 +118,11 @@ impl Service {
             return Err(format!("gateway {} >= {}", f.gateway, self.gateways));
         }
         let mut sh = self.shard(key); // one txn always maps to one key, so one shard
-        if !sh.seen.insert(f.txn_id.clone()) {
+        let id = fnv1a(&f.txn_id);
+        if !sh.seen.insert(id) {
             return Ok(false);
         }
-        sh.order.push_back(f.txn_id.clone());
+        sh.order.push_back(id);
         if sh.order.len() > self.dedup_cap {
             let old = sh.order.pop_front().unwrap();
             sh.seen.remove(&old);
@@ -156,6 +173,7 @@ mod tests {
             2,
             4,
             7,
+            1000,
         )
     }
 
@@ -196,7 +214,7 @@ mod tests {
         }
         let sh = s.shard(s.cfg.key(1, 0, 2));
         assert_eq!((sh.seen.len(), sh.order.len()), (2, 2));
-        assert!(!sh.seen.contains("a"));
+        assert!(!sh.seen.contains(&fnv1a("a")));
     }
 
     #[test]

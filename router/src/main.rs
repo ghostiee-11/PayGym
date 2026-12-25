@@ -113,7 +113,7 @@ async fn snapshot(State(app): State<Arc<App>>) -> Res<Value> {
 fn usage() -> ! {
     eprintln!(
         "usage: paygym-router [--policy sr_window|d_ts|sw_ucb] [--gateways 5] [--methods 4]\n  \
-         [--port 8080] [--shards 64] [--seed 0] [--snapshot PATH]\n  \
+         [--port 8080] [--shards 64] [--seed 0] [--snapshot PATH] [--dedup 1000000]\n  \
          [--gamma 0.99] [--draws 128] [--tick-s 0.1] [--window-s 60] [--xi 0.6]\n  \
          [--bucket-size 100] [--max-buckets 10] [--hedging 0.05]\n\
          A snapshot file that exists is restored at start and overrides the policy flags."
@@ -124,7 +124,7 @@ fn usage() -> ! {
 #[tokio::main]
 async fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    const FLAGS: [&str; 15] = [
+    const FLAGS: [&str; 16] = [
         "--policy",
         "--gateways",
         "--methods",
@@ -140,6 +140,7 @@ async fn main() {
         "--max-buckets",
         "--hedging",
         "--tick-s",
+        "--dedup",
     ];
     let known = |k: &String| FLAGS.contains(&k.as_str());
     if argv.len() % 2 == 1 || !argv.iter().step_by(2).all(known) {
@@ -183,6 +184,7 @@ async fn main() {
             arg(&args, "methods", 4),
             arg(&args, "shards", 64),
             arg(&args, "seed", 0),
+            arg(&args, "dedup", 1_000_000),
         ),
     };
     let prom = PrometheusBuilder::new().install_recorder().unwrap();
