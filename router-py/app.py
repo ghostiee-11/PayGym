@@ -68,6 +68,8 @@ def make_app(
             draws[key] = hit
         return {"gateway": int(hit[1][pol.rng.integers(pol.draws)]), "propensity": hit[2]}
 
+    clock = 0.0  # latest event time of an accepted request, as in Rust
+
     def check(ts: float, issuer: int, method: int) -> None:
         if not math.isfinite(ts) or ts < 0 or not 0 <= issuer < issuers:
             raise HTTPException(400, f"bad ts {ts} or issuer {issuer}")
@@ -81,6 +83,8 @@ def make_app(
             check(r.ts, r.issuer, r.method)
             if r.eligible is not None and (len(r.eligible) != gateways or not any(r.eligible)):
                 raise HTTPException(400, "eligible needs one entry per gateway and one true")
+        nonlocal clock
+        clock = max([clock, *(r.ts for r in reqs)])
         if isinstance(pol, DiscountedTS) and tick_s > 0:
             out = [shared_draws(r, np.array(r.eligible or [True] * gateways, bool)) for r in reqs]
             return out if isinstance(body, list) else out[0]
@@ -106,6 +110,8 @@ def make_app(
             check(f.ts, f.issuer, f.method)
             if not 0 <= f.gateway < gateways:
                 raise HTTPException(400, f"gateway {f.gateway} >= {gateways}")
+        nonlocal clock
+        clock = max([clock, *(f.ts for f in fbs)])
         new = []
         for f in fbs:
             if f.txn_id not in seen:
@@ -143,7 +149,7 @@ def make_app(
             s, n = tot[:, 0], tot[:, 1]
         else:
             s, n = pol.s.sum(0), pol.n.sum(0)
-        return {"policy": policy, "gateways": [
+        return {"policy": policy, "clock": clock, "gateways": [
             {"gateway": g, "successes": float(s[g]), "attempts": float(n[g])}
             for g in range(gateways)
         ]}  # fmt: skip
